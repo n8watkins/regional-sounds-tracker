@@ -154,7 +154,7 @@ def measure(raw, sounds, say=print):
         playlists = [dict(p, songs=[dict(zip(("track", "artist", "added"), x)) for x in p["songs"]]) for p in got["playlists"]]
         spots = score.recent_spots(playlists, today)
         sample = [(i, {"track": t, "artist": a}) for i, t, a in got["sample"]]
-        enough = len(playlists) >= score.MIN_PLAYLISTS and len(spots) >= 50
+        enough = len({i for i, _ in spots}) >= score.MIN_PLAYLISTS and len(spots) >= 50
         # Some people have two pages on Deezer. Within one sound the same name is the same person.
         first, by_name = dict(started), {}
         for a in got["own"]:
