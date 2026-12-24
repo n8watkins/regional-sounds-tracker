@@ -33,6 +33,7 @@
 .rs-facts dt { color: var(--color-fg-muted); }
 .rs-facts dd { margin: 0; font-weight: var(--cds-font-weight-medium); text-align: right; font-variant-numeric: tabular-nums; }
 .rs-facts dd .rs-range { font-weight: 400; }
+.rs-facts + .rs-small { margin-top: 4px; }
 .rs-history { position: relative; min-height: 120px; margin-top: 8px; }
 .rs-names, .rs-reports { list-style: none; margin: 0; padding: 0; }
 .rs-names li, .rs-reports li { padding: 7px 0; border-top: 1px solid var(--color-border-line); }
@@ -45,7 +46,8 @@
 .rs-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); vertical-align: bottom; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--color-border-line); }
 .rs-table td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
 .rs-range { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
-.rs-table tr[aria-current="true"] td { background: var(--color-panel); }
+.rs-table tr > :first-child { position: sticky; left: 0; background: var(--color-bg); min-width: 104px; }
+.rs-table tr[aria-current="true"] td, .rs-table tr[aria-current="true"] td:first-child { background: var(--color-panel); }
 .rs-pick { all: unset; cursor: pointer; font-weight: var(--cds-font-weight-medium); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
 .rs-pick:hover { text-decoration-color: currentColor; }
 .rs-pick:focus-visible, .rs summary:focus-visible, .rs a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
@@ -61,10 +63,15 @@
 <div class="rs-wrap"><div class="rs">
   <header>
     <h1 id="top">Regional sounds, and where there is room</h1>
-    <p class="rs-lead" id="lead-some">Looks to be growing, and new names get in more easily than usual: <b data-draw="winners" data-source="sounds">—</b>.</p>
-    <p class="rs-lead" id="lead-none" hidden>Right now no sound looks to be both growing and easier than usual for new names to get into.</p>
-    <p class="rs-lead" id="lead-crowded" hidden>Also up, but harder to break into: <b data-draw="crowded" data-source="sounds">—</b>.</p>
-    <p class="rs-quiet" style="margin-top:8px"><span data-draw="count" data-source="summary">—</span> sounds compared, from data collected on <span data-draw="asof" data-source="summary">—</span>.</p>
+    <p class="rs-lead" id="lead-failed" hidden>The numbers could not be loaded. Reloading the page may help.</p>
+    <p class="rs-lead" id="lead-empty" hidden>There is not enough data yet to compare these sounds.</p>
+    <div id="leads">
+      <p class="rs-lead" id="lead-some">Growing, and easier for new names to get into than most of these sounds: <b data-draw="winners" data-source="sounds">—</b>.</p>
+      <p class="rs-lead" id="lead-none" hidden>Right now no sound is clearly both growing and easier than most for new names to get into.</p>
+      <p class="rs-lead" id="lead-maybe" hidden>Also easy to get into, with one sign of growth out of three: <b data-draw="maybes" data-source="sounds">—</b>. One sign can be chance.</p>
+      <p class="rs-lead" id="lead-rest" hidden>Up as well, but not easier to get into than most: <b data-draw="others" data-source="sounds">—</b>.</p>
+    </div>
+    <p class="rs-quiet" id="dates" style="margin-top:8px"><span data-draw="count" data-source="summary">—</span> sounds compared. Playlists were read on <span data-draw="taken" data-source="summary">—</span>, everything else on <span data-draw="asof" data-source="summary">—</span>.</p>
   </header>
 
   <section class="rs-explore">
@@ -72,8 +79,8 @@
       <h2>Higher up is growing, further right is easier to get into</h2>
       <p class="rs-quiet rs-small">Each dot is a sound. Pick one to look closer.</p>
       <div class="rs-map" data-draw="map" data-source="sounds"></div>
-      <p class="rs-quiet rs-small">Across: the share of recent playlist spots held by artists whose first release came in the last three years. The dashed line is the middle of all these sounds.</p>
-      <p class="rs-quiet rs-small" id="unplaced" style="margin-top:6px" hidden>Too few playlists to place: <span data-draw="unplaced" data-source="sounds">—</span>.</p>
+      <p class="rs-quiet rs-small">Across: the share of <span class="by-playlists">recent playlist spots held by</span><span class="by-listeners" hidden>listeners who go to</span> artists whose first release came in the last three years. The dashed line is the middle of all these sounds. In color: up, and open to new names. Hollow: too few playlists for an exact place.</p>
+      <p class="rs-quiet rs-small" id="unplaced" style="margin-top:6px" hidden>Too little data to place: <span data-draw="unplaced" data-source="sounds">—</span>.</p>
     </div>
 
     <div class="rs-panel" id="closer">
@@ -85,15 +92,18 @@
       <div id="growth">
         <h3>Is it growing? <span data-draw="growth" data-source="sounds" data-field="growth">—</span></h3>
         <dl class="rs-facts">
-          <div><dt>Plays, latest year against the one before</dt><dd data-draw="f-plays" data-source="sounds">—</dd></div>
-          <div><dt>People reading about it, last three months against the three before</dt><dd data-draw="f-readers" data-source="sounds">—</dd></div>
-          <div><dt>Songs added to playlists, last three months against the nine before</dt><dd data-draw="f-adds" data-source="sounds">—</dd></div>
+          <div><dt>People playing it, compared with the typical sound here</dt><dd data-draw="f-listeners" data-source="sounds">—</dd></div>
+          <div><dt>People reading about it, compared with other music styles</dt><dd data-draw="f-readers" data-source="sounds">—</dd></div>
+          <div><dt>Songs added to playlists, compared with the typical sound here</dt><dd data-draw="f-adds" data-source="sounds">—</dd></div>
         </dl>
+        <p class="rs-quiet rs-small">Minus means it did worse than the rest, not that it shrank.</p>
       </div>
       <div id="room">
         <h3>Do new names get in? <span data-draw="room" data-source="sounds" data-field="room">—</span></h3>
+        <p class="rs-quiet rs-small">Compared with the other sounds here.</p>
         <dl class="rs-facts">
-          <div><dt>Recent playlist spots held by new names</dt><dd data-draw="f-new" data-source="sounds">—</dd></div>
+          <div><dt><span class="by-playlists">Recent playlist spots held by new names</span><span class="by-listeners" hidden>Listeners who go to new names</span></dt><dd data-draw="f-new" data-source="sounds">—</dd></div>
+          <div><dt>How many different new names that is</dt><dd data-draw="f-many" data-source="sounds">—</dd></div>
           <div><dt>Held by the five biggest acts</dt><dd data-draw="f-top5" data-source="sounds">—</dd></div>
           <div><dt>Typical age of the songs being added</dt><dd data-draw="f-age" data-source="sounds">—</dd></div>
         </dl>
@@ -102,7 +112,7 @@
       <div id="history">
         <h3>People reading its Wikipedia article, per day</h3>
         <div class="rs-history" data-draw="history" data-source="interest"></div>
-        <p class="rs-quiet rs-small" style="margin-top:4px">Wikipedia has left out more robots since June 2026, so a small drop there may not be real.</p>
+        <p class="rs-quiet rs-small" style="margin-top:4px">Robots were counted too until June 2026, most of all in November 2025. A peak then, or a drop after, may not be real.</p>
       </div>
       <div id="names">
         <h3>New names to listen to</h3>
@@ -117,17 +127,17 @@
 
   <section id="all">
     <h2>Every sound, side by side</h2>
-    <p class="rs-quiet rs-small">In grey: the range the true figure probably falls in. If a range runs from minus to plus, the change could be chance.</p>
+    <p class="rs-quiet rs-small">Listeners and playlist adds are compared with the typical sound here, readers with other music styles. In grey: the range the true figure probably falls in. If it runs from minus to plus, the change could be chance. With this many figures, a few others will be chance too.</p>
     <div class="rs-scroll">
       <table class="rs-table" data-source="sounds" data-row-key="name">
         <thead><tr>
           <th data-field="name">Sound</th>
           <th data-field="growth">Growing?</th>
-          <th data-field="plays">Plays, year on year</th>
-          <th data-field="readers">Readers, last three months</th>
-          <th data-field="adds">Playlist adds, last three months</th>
+          <th data-field="listeners">Listeners</th>
+          <th data-field="readers">Readers</th>
+          <th data-field="adds">Playlist adds</th>
           <th data-field="room">New names get in?</th>
-          <th data-field="new">Spots held by new names</th>
+          <th data-field="new">Held by new names</th>
           <th data-field="top5">Held by the five biggest</th>
           <th data-field="song_months">Typical song age</th>
           <th data-field="charts_abroad">Countries charting abroad</th>
@@ -140,21 +150,24 @@
   <details id="how">
     <summary>How this is measured, and what it misses</summary>
     <h3>Is it growing?</h3>
-    <p>Three separate signs are read. A sign counts as up or down only when its whole range is on one side of zero. Two signs up is “growing”, one is “maybe growing”.</p>
+    <p>Growing means growing faster than the rest. Three separate signs are read, and one counts as up or down only when its whole range is on one side of zero. Two signs up is “growing”, one is “maybe growing”. “No clear change” means the signs are level or too uncertain to call, not that nothing changed.</p>
     <ul>
-      <li>Plays: ListenBrainz, a free service where people log what they listen to. Up to 40 artists of each sound, the latest year against the one before, after taking out the growth of ListenBrainz itself.</li>
-      <li>Readers: people opening the Wikipedia article about the sound, in the last 13 weeks against the 13 before. The change has to beat what 40 other articles about music styles went through in the same weeks. Some sounds have no article.</li>
-      <li>Playlist adds: songs people put in their Deezer playlists in the last 90 days against the nine months before, compared with the other sounds here.</li>
+      <li>Listeners: how many people played up to 40 artists of each sound on ListenBrainz, a free service where people log what they listen to. <span data-draw="heard" data-source="summary">—</span>, set against the same change in the typical sound here.</li>
+      <li>Readers: people opening the Wikipedia article about the sound, in the last 13 weeks against the 13 before. The change has to beat what up to 40 other articles about music styles went through in the same weeks. Some sounds have no article.</li>
+      <li>Playlist adds: songs people put in their Deezer playlists in the 90 days before they were read, against the nine months before that, on lists that were already there and keep their old songs, again set against the typical sound here. This sign is dropped once the playlists are four months old.</li>
     </ul>
     <h3>Do new names get in?</h3>
-    <p>“Open” means new names hold clearly more of the recent playlist spots than in the middle one of these sounds, “hard to enter” means clearly fewer. A new name is an artist whose first release came out in the last three years.</p>
-    <p style="margin-top:8px">The playlists are public ones on Deezer that hold at least two known artists of a sound and are mostly filled with its artists. They were read on <span data-draw="taken" data-source="summary">—</span>. Deezer closes its data to outside tools in January 2027, so this part cannot be repeated after that.</p>
+    <p>A new name is an artist whose first release came out in the last three years. “Open” means new names hold clearly more than in the middle one of these sounds, “hard to enter” means clearly less, and “in between” is close to the middle.</p>
+    <p style="margin-top:8px">The playlists are public ones on Deezer that hold at least two known artists of a sound and are mostly filled with its artists. Lists copied from one another count once, and artists who are just as common on lists of general hits are left out. Deezer closes its data to outside tools in January 2027, so this part cannot be repeated after that. Nine months later the page switches to the share of listeners who go to new names.</p>
+    <h3>Charts</h3>
+    <p>Countries abroad where a song of this sound is in Apple Music’s daily top 100. Not used for the verdicts.</p>
     <h3>What it misses</h3>
     <ul>
       <li>TikTok, YouTube, Spotify and SoundCloud, where many of these sounds start. None of them offers numbers this tracker may use for free.</li>
       <li>Places where few people use these sites. Deezer is small in Nigeria, Tanzania, India, Indonesia and the Philippines, and ListenBrainz is small everywhere. A quiet result there may only mean the sound cannot be seen from here.</li>
+      <li>Seasons. A sound that peaks at carnival or in summer can look like it is growing when this year’s finished months include the peak.</li>
       <li>Chance. With this many sounds, a few will look like they are growing when they are not. Take “maybe growing” as a reason to listen, not as proof.</li>
-      <li>Who is really new. An older artist under another name, or music made by AI, looks the same as a newcomer in this data.</li>
+      <li>Who is really new. An older artist under another name, someone who was big locally long before releasing anything officially, or music made by AI looks the same as a newcomer in this data.</li>
       <li>The reports were checked through web searches, not by reading every article in full. Open the link before you rely on one.</li>
     </ul>
   </details>
@@ -167,13 +180,17 @@ const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
 const share = (v) => v + '%';
 const isUp = (r) => r.growth === 'growing' || r.growth === 'maybe growing';
-const isWinner = (r) => isUp(r) && r.room === 'open';
-const isCrowded = (r) => isUp(r) && r.room === 'hard to enter';
-const ORDER = ['growing', 'maybe growing', 'mixed', 'steady', 'maybe cooling', 'cooling', 'not enough data'];
+const isPick = (r) => isUp(r) && r.room === 'open';
+const isWinner = (r) => r.growth === 'growing' && r.room === 'open';
+const isMaybe = (r) => isPick(r) && !isWinner(r);
+const isOther = (r) => isUp(r) && r.room !== 'open';
+const isRough = (r) => num(r.new_high) - num(r.new_low) > 15;
+const colorOf = (r) => (isPick(r) ? dash.colors[0] : 'var(--cds-chart-muted)');
+const ORDER = ['growing', 'maybe growing', 'mixed', 'no clear change', 'maybe cooling', 'cooling', 'not enough data'];
 const ranked = (rows) => rows.slice().sort((a, b) => ORDER.indexOf(a.growth) - ORDER.indexOf(b.growth) || (num(b.new) ?? -1) - (num(a.new) ?? -1));
 const chosen = () => {
   const rows = rowsOf('sounds') || [], want = dash.params().sound;
-  return rows.find((r) => r.sound === want) || ranked(rows).find(isWinner) || ranked(rows)[0] || null;
+  return rows.find((r) => r.sound === want) || ranked(rows).find(isPick) || ranked(rows)[0] || null;
 };
 const pick = (id) => dash.setParams({ sound: id });
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -185,11 +202,20 @@ const songAge = (r) => { const m = num(r.song_months); return m === null ? 'too 
 const month = (text) => d3.utcFormat('%b %Y')(new Date(text + '-01T00:00:00Z'));
 
 dash.onData(() => {
-  const rows = rowsOf('sounds');
+  const rows = rowsOf('sounds'), summary = (rowsOf('summary') || [])[0], failed = dash.data('sounds').status === 'error';
+  hide('#lead-failed', !failed);
+  if (failed) $all('#leads, #dates, .rs-explore, #all').forEach((n) => { n.hidden = true; });
+  if (summary) {
+    hide('.by-playlists', summary.room_from === 'listeners');
+    hide('.by-listeners', summary.room_from !== 'listeners');
+    hide('#lead-empty', num(summary.measured) > 0);
+    hide('#leads', num(summary.measured) === 0);
+  }
   if (!rows) return;
   hide('#lead-some', !rows.some(isWinner));
   hide('#lead-none', rows.some(isWinner));
-  hide('#lead-crowded', !rows.some(isCrowded));
+  hide('#lead-maybe', !rows.some(isMaybe));
+  hide('#lead-rest', !rows.some(isOther));
   hide('#unplaced', rows.every((r) => num(r.new) !== null));
   const s = chosen();
   for (const [part, source] of [['#names', 'people'], ['#history', 'interest'], ['#reports', 'reports']]) {
@@ -204,17 +230,24 @@ const simple = (name, source, fill) => dash.draw(name, (node) => {
   if (!rows) { node.textContent = '—'; return; }
   fill(node, rows);
 });
-const namesOf = (test) => (node, rows) => {
+const heldBy = (r) => el('span', 'rs-quiet', ` (new names hold ${r.new}%)`);
+const namesOf = (test, extra) => (node, rows) => {
   const best = ranked(rows).filter(test);
-  node.replaceChildren(...(best.length ? listed(best.map((r) => mark(el('span', '', r.name), 'sounds', 'name', 'sound=' + r.sound))) : ['—']));
+  node.replaceChildren(...(best.length ? listed(best.map((r) => { const n = el('span'); n.append(mark(el('span', '', r.name), 'sounds', 'name', 'sound=' + r.sound), ...(extra ? [extra(r)] : [])); return n; })) : ['—']));
 };
-simple('winners', 'sounds', namesOf(isWinner));
-simple('crowded', 'sounds', namesOf(isCrowded));
+simple('winners', 'sounds', namesOf(isWinner, heldBy));
+simple('maybes', 'sounds', namesOf(isMaybe, heldBy));
+simple('others', 'sounds', namesOf(isOther));
 simple('unplaced', 'sounds', namesOf((r) => num(r.new) === null));
 simple('count', 'summary', (node, rows) => { node.textContent = rows[0].sounds; mark(node, 'summary', 'sounds'); });
 const day = (text) => d3.utcFormat('%-d %B %Y')(new Date(text + 'T00:00:00Z'));
 simple('asof', 'summary', (node, rows) => { node.textContent = day(rows[0].date); });
 simple('taken', 'summary', (node, rows) => { node.textContent = day(rows[0].playlists_date); });
+const months = (from, to) => {
+  const [a, b] = [from, to].map((d) => new Date(d + 'T00:00:00Z')), year = d3.utcFormat('%Y'), name = d3.utcFormat('%B');
+  return year(a) !== year(b) ? `${name(a)} ${year(a)} to ${name(b)} ${year(b)}` : name(a) === 'January' && name(b) === 'December' ? `All of ${year(a)}` : `${name(a)} to ${name(b)} ${year(a)}`;
+};
+simple('heard', 'summary', (node, [s]) => { node.textContent = s.heard_from ? `${months(s.heard_from, s.heard_to)} against ${months(s.before_from, s.before_to).replace('All', 'all')}` : 'This year against last year'; });
 dash.draw('pick', (sel) => {
   const rows = rowsOf('sounds') || [];
   sel.replaceChildren(...rows.slice().sort((a, b) => d3.ascending(a.name, b.name)).map((r) => new Option(r.name + ', ' + r.home, r.sound)));
@@ -239,8 +272,12 @@ fact('tempo', (n, s) => {
   n.textContent = low === null ? '' : low === high ? `About ${low} BPM.` : `Mostly ${low} to ${high} BPM.`;
 });
 for (const field of ['growth', 'room']) fact(field, (n, s) => { n.textContent = s[field][0].toUpperCase() + s[field].slice(1) + '.'; mark(n, 'sounds', field, 'sound=' + s.sound); });
-for (const field of ['plays', 'readers', 'adds']) fact('f-' + field, (n, s) => n.replaceChildren(...figure(s, field, signed)));
+for (const field of ['listeners', 'readers', 'adds']) fact('f-' + field, (n, s) => {
+  if (field === 'adds' && (rowsOf('summary') || [{}])[0].adds_too_old) { n.replaceChildren(el('span', 'rs-quiet', 'playlists too old')); return; }
+  n.replaceChildren(...figure(s, field, signed));
+});
 for (const field of ['new', 'top5']) fact('f-' + field, (n, s) => n.replaceChildren(...figure(s, field, share)));
+fact('f-many', (n, s) => { if (num(s.new_names) === null) { n.textContent = 'too little data'; return; } n.textContent = s.new_names; mark(n, 'sounds', 'new_names', 'sound=' + s.sound); });
 fact('f-age', (n, s) => { n.textContent = songAge(s); });
 fact('leaders', (n, s) => { n.textContent = s.top5_names || '—'; });
 
@@ -267,7 +304,10 @@ simple('rows', 'sounds', (body, rows) => {
     tr.dataset.key = r.name;
     if (s && r.sound === s.sound) tr.setAttribute('aria-current', 'true');
     button.type = 'button';
-    button.onclick = () => { pick(r.sound); $all('#closer').forEach((n) => n.scrollIntoView({ block: 'nearest' })); };
+    button.onclick = () => {
+      pick(r.sound);
+      $all('#closer').forEach((n) => { n.scrollIntoView({ block: 'start' }); n.querySelector('select').focus({ preventScroll: true }); });
+    };
     first.append(button);
     const cell = (field, text) => {
       const td = el('td');
@@ -275,7 +315,7 @@ simple('rows', 'sounds', (body, rows) => {
       td.append(text(num(r[field])), el('span', 'rs-range', `${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))}`));
       return td;
     };
-    tr.append(first, el('td', '', r.growth), cell('plays', signed), cell('readers', signed), cell('adds', signed), el('td', '', r.room), cell('new', share), cell('top5', share), el('td', '', songAge(r)), el('td', '', r.charts_abroad));
+    tr.append(first, el('td', '', r.growth), cell('listeners', signed), cell('readers', signed), cell('adds', signed), el('td', '', r.room), cell('new', share), cell('top5', share), el('td', '', songAge(r)), el('td', '', num(r.charts_abroad) === null ? '–' : r.charts_abroad));
     return tr;
   }));
 });
@@ -304,7 +344,7 @@ dash.draw('map', (box) => {
   const typical = num((rowsOf('summary') || [{}])[0].typical_new);
   const g = drawing(box, W, 10, 'Regional sounds in rows from growing to cooling. Further right means new names hold more of the recent playlist spots. The table below lists the same numbers.');
   const x = d3.scaleLinear([0, d3.max(placed, (r) => num(r.new)) + 4], [8, W - 8]).nice(5);
-  const bands = [['Growing', ['growing']], ['Maybe growing', ['maybe growing']], ['Signs disagree', ['mixed']], ['Steady', ['steady']], ['Maybe cooling', ['maybe cooling']], ['Cooling', ['cooling']], ['Too little data on growth', ['not enough data']]];
+  const bands = [['Growing', ['growing']], ['Maybe growing', ['maybe growing']], ['Signs disagree', ['mixed']], ['No clear change', ['no clear change']], ['Maybe cooling', ['maybe cooling']], ['Cooling', ['cooling']], ['Too little data on growth', ['not enough data']]];
   const LINE = 24, spots = [];
   let y = 0;
   bands.forEach(([title, kinds], i) => {
@@ -339,9 +379,9 @@ dash.draw('map', (box) => {
   spots.forEach(({ r, cx, cy, span }) => {
     const on = s && r.sound === s.sound;
     if (on) g.line(x(Math.max(0, num(r.new_low))), cy, Math.min(W, x(num(r.new_high))), cy, 'var(--color-fg-muted)', 1.5).lower();
-    g.svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', on ? 7 : 5.5).style('fill', isWinner(r) ? dash.colors[0] : 'var(--cds-chart-muted)').style('stroke', on ? 'var(--color-fg)' : 'var(--color-bg)').attr('stroke-width', 2);
+    g.svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', on ? 7 : 5.5).style('fill', isRough(r) ? 'var(--color-bg)' : colorOf(r)).style('stroke', on ? 'var(--color-fg)' : isRough(r) ? colorOf(r) : 'var(--color-bg)').attr('stroke-width', 2);
     g.svg.append('rect').attr('class', 'hit').attr('x', span[0]).attr('y', cy - LINE / 2).attr('width', span[1] - span[0]).attr('height', LINE).attr('fill', 'transparent')
-      .on('pointerenter', () => g.show(cx, cy, [el('strong', '', r.name), el('div', '', `New names hold ${r.new}% (${r.new_low} to ${r.new_high}%)`), ...['plays', 'readers', 'adds'].map((f, i) => (num(r[f]) === null ? null : el('div', '', ['Plays ', 'Readers ', 'Playlist adds '][i] + signed(num(r[f]))))).filter(Boolean)]))
+      .on('pointerenter', () => g.show(cx, cy, [el('strong', '', r.name), el('div', '', `New names hold ${r.new}% (${r.new_low} to ${r.new_high}%)`), ...['listeners', 'readers', 'adds'].map((f, i) => (num(r[f]) === null ? null : el('div', '', ['Listeners ', 'Readers ', 'Playlist adds '][i] + signed(num(r[f]))))).filter(Boolean)]))
       .on('pointerleave', g.clear).on('click', () => pick(r.sound));
   });
 });

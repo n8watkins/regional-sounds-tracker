@@ -2,6 +2,8 @@
 import random
 from datetime import date, datetime, timedelta, timezone
 
+from tracker.sources import plain
+
 TODAY = date(2026, 12, 24)
 
 
@@ -10,15 +12,18 @@ def stamp(days_ago):
 
 
 class World:
-    """Sound "open": half of recent spots go to newcomers, adds have doubled. Sound "closed": one spot in ten, flat."""
+    """Sound "open": half of recent spots go to newcomers, adds have doubled. "usual": three in ten, level. "closed": one in ten, level."""
 
-    STAR = 9999
+    STAR = 9999      # on every list there is
+    VISITOR = 9998   # a pop star whom people also put on lists for "open", and nowhere else we look
+    LOCAL_HERO = 100 # known from the start for "open", and big enough by now for the lists of general hits
 
     def __init__(self, seed=1):
         rng = random.Random(seed)
         self.artists, self.lists, self.hits = {}, {}, {}
         self.artists[self.STAR] = {"name": "Global Star", "fans": 10_000_000, "first": "2005-01-01"}
-        plan = {"open": (100, 0.5, 2.0), "closed": (200, 0.1, 1.0)}
+        self.artists[self.VISITOR] = {"name": "Visitor", "fans": 10_000_000, "first": "2005-01-01"}
+        plan = {"open": (100, 0.5, 2.0), "closed": (200, 0.1, 1.0), "usual": (300, 0.3, 1.0)}
         for sound, (base, new_share, growth) in plan.items():
             old = [base + i for i in range(30)]
             new = [base + 50 + i for i in range(30)]
@@ -35,7 +40,13 @@ class World:
                         who = rng.choice(new) if rng.random() < share else rng.choice(old)
                         songs.append(self._song(who, days + rng.randint(-40, 40)))
                 songs.append(self._song(self.STAR, 30))
+                if sound == "open":
+                    songs.append(self._song(self.VISITOR, 30))
                 self.lists[pid] = {"id": pid, "title": f"{sound} {n}", "fans": n, "songs": songs}
+                hits.append(self._hit(pid, maker=pid))
+            for n in range(12):                           # the same list again, under a dozen other accounts
+                pid = base * 1000 + 600 + n
+                self.lists[pid] = {"id": pid, "title": f"{sound} 0", "fans": 0, "songs": self.lists[base * 1000]["songs"][n:]}
                 hits.append(self._hit(pid, maker=pid))
             junk = base * 1000 + 500                      # mostly other music, but holds two known artists
             songs = [self._song(old[0], 20), self._song(old[1], 20)] + [self._song(7000 + i, 20) for i in range(40)]
@@ -47,16 +58,23 @@ class World:
             self.hits[sound] = hits
         for i in range(40):
             self.artists[7000 + i] = {"name": f"other {i}", "fans": 50, "first": "2010-01-01"}
+        self.mainstream, self.hits["top hits"] = ["top hits"], []
+        for n in range(10):
+            pid = 900_000 + n
+            songs = [self._song(a, n) for a in (self.STAR, self.VISITOR, self.LOCAL_HERO)] + [self._song(7000 + i, 7 * n + i) for i in range(20)]
+            self.lists[pid] = {"id": pid, "title": f"top hits {n}", "fans": n, "songs": songs}
+            self.hits["top hits"].append(self._hit(pid, maker=pid))
         self.sounds = [
             {"id": s, "queries": [s], "anchors": [f"{s} old {plan[s][0] + i}" for i in range(12)] + ["Nobody Known"],
-             "home": ["ZA"], "name": s, "tempo": [108, 116], "musicbrainz_tag": s, "not_words": [], "about": s, "origin": s,
+             "home": ["ZA"], "name": s, "tempo": [108, 116], "not_words": [], "about": s, "origin": s,
              "wikipedia": {"language": "en", "title": s}}
             for s in plan
         ]
 
     def _song(self, artist, days_ago):
         return {"track": artist * 100 + days_ago % 100, "artist": artist,
-                "name": self.artists.get(artist, {}).get("name", str(artist)), "added": stamp(max(0, days_ago))}
+                "name": self.artists.get(artist, {}).get("name", str(artist)), "added": stamp(max(0, days_ago)),
+                "title": f"Tune {artist} (feat. Someone)", "code": f"ZAABC26{artist:05d}" if artist % 3 == 1 else ""}
 
     def _hit(self, pid, maker):
         return {"id": pid, "title": self.lists[pid]["title"], "size": len(self.lists[pid]["songs"]), "created": "2025-01-01", "maker": maker}
@@ -77,24 +95,36 @@ class World:
         return self.artists[artist]["first"]
 
 
+def finished(period, today):
+    """First day of the last finished period and the first day after it."""
+    size = {"year": 12, "half_yearly": 6, "quarter": 3, "month": 1}[period]
+    end = today.year * 12 + (today.month - 1) // size * size
+    return tuple(date(m // 12, m % 12 + 1, 1) for m in (end - size, end))
+
+
 class Brainz:
-    """Stands in for MusicBrainz and ListenBrainz: "open" artists doubled their plays, "closed" stayed level."""
+    """Stands in for MusicBrainz and ListenBrainz. "open" artists have twice as many listeners since 2026."""
 
     NEWS = {"mbid-900": {"name": "Fresh Face", "first": "2026-02-01"}, "mbid-901": {"name": "Old Hand", "first": "2009-01-01"}}
 
-    def __init__(self, day=357):
-        """day: days since 1 January 2026, which is day 365 here. ListenBrainz knows the running year and the last one."""
-        self.today = 365 + day
-        self.year = self.today // 365 * 365
+    def __init__(self, today=TODAY):
+        self.today, self.names = today, {plain(a["name"]): i for i, a in World().artists.items()}
 
-    def ids_from_deezer(self, ids):
-        return {a: f"mbid-{a}" for a in ids}
+    # a third of the artists can be found by a link, a third by a recording code and a third by a song title
+    def linked(self, ids):
+        return {a: f"mbid-{a}" for a in ids if a % 3 == 0}
 
-    def id_from_name(self, name, countries, tag):
-        return None
+    def with_codes(self, codes):
+        return [{"title": "?", "codes": [c], "artists": [(f"mbid-{int(c[-5:])}", {"adifferentspelling"})]} for c in codes]
 
-    def artist(self, mbid, cutoff):
-        return self.NEWS[mbid]
+    def with_titles(self, wanted):
+        return [
+            {"title": titles[0] + " ft. Someone", "codes": [], "artists": [("mbid-0", {"someoneelse"}), (f"mbid-{self.names[plain(name)]}", {plain(name)})]}
+            for name, titles in wanted
+        ]
+
+    def starts(self, mbids, cutoff):
+        return {m: self.NEWS[m] for m in mbids}
 
     def new_releases(self, until, days):
         song = lambda artists, kind="Single": {"title": "New Song", "credit": "", "artists": artists, "date": "2026-12-01", "kind": kind}
@@ -108,17 +138,14 @@ class Brainz:
     def totals(self, mbids):
         return {m: [5000, 500] for m in mbids}
 
-    def artist_plays(self, mbid, period):
-        artist = int(mbid.split("-")[1])
-        start = {"this_year": self.year, "year": self.year - 365}[period]
-        days = min(start + 365, self.today) - start
-        daily = 4 if artist < 200 and start >= 365 else 2
-        return {"plays": daily * days + 90, "from": start * 86400, "to": (start + 365) * 86400, "updated": self.today * 86400, "biggest_fan": 90}
+    PERIODS = ("year", "half_yearly", "quarter", "month")
 
-    def all_plays(self):
-        """1000 plays a day, every day, up to the last update."""
-        edges = [self.year - 365 + i * 365 // 12 for i in range(25)]
-        return [[a * 86400, b * 86400, 1000 * max(0, min(b, self.today) - a)] for a, b in zip(edges, edges[1:])]
+    def listeners(self, mbid, period):
+        start, end = finished(period, self.today)
+        months = (end.year - start.year) * 12 + end.month - start.month
+        monthly = 20 if int(mbid.split("-")[1]) < 200 and start.year >= 2026 else 10
+        seconds = lambda day: int(datetime(day.year, day.month, 1, tzinfo=timezone.utc).timestamp())
+        return {"from": seconds(start), "to": seconds(end), "people": monthly * months, "plays": 900 * months}
 
 
 class Wiki:

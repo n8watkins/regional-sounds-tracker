@@ -2,14 +2,15 @@
 
 python3 track.py               this week's numbers, then the table
 python3 track.py --playlists   take the playlist snapshot again (only works while Deezer is open)
+python3 track.py --recount     work out the snapshot's numbers again from the raw file in data/raw
 python3 track.py --offline     rebuild the table from what is already saved
-python3 track.py --only gqom   just some sounds, saved apart in data/try, to test things
+python3 track.py --only bouyon,shatta   just some sounds, saved apart in data/try, to test things
 """
 import argparse
 import gzip
 import json
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from tracker import playlists, report, weekly
@@ -21,27 +22,39 @@ HERE = Path(__file__).parent
 def main():
     args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("--playlists", action="store_true")
+    args.add_argument("--recount", action="store_true")
     args.add_argument("--offline", action="store_true")
     args.add_argument("--only", help="comma separated sound ids")
     args = args.parse_args()
 
-    sounds, data = json.loads((HERE / "sounds.json").read_text())["sounds"], HERE / "data"
+    chosen, data = load(HERE / "sounds.json"), HERE / "data"
+    sounds = chosen["sounds"]
     if args.only:
         sounds, data = [s for s in sounds if s["id"] in args.only.split(",")], data / "try"
         if not sounds:
             raise SystemExit("No sound with that id in sounds.json")
     today, started = datetime.now(timezone.utc).date(), time.time()
     snapshot, weeks = data / "playlists.json", data / "weeks"
+    saved = load(snapshot)["sounds"] if snapshot.exists() else {}
 
-    if args.playlists or (args.only and not snapshot.exists()):
+    if args.recount or args.playlists or (args.only and any(s["id"] not in saved for s in sounds)):
         cache = playlists.Cache(data / "raw" / "cache.json")
-        try:
-            raw = playlists.fetch(sounds, today, Deezer(), cache)
-        finally:
-            cache.save()  # keep what was looked up, even if a site failed halfway
-        kept = data / "raw" / f"playlists-{today}.json.gz"
-        kept.write_bytes(gzip.compress(json.dumps(raw, ensure_ascii=False).encode()))
-        save(snapshot, playlists.match(playlists.measure(raw, sounds), sounds, MusicBrainz(), cache))
+        if args.recount:
+            kept = sorted((data / "raw").glob("playlists-*.json.gz"))
+            if not kept:
+                raise SystemExit("No raw playlist file in data/raw to count again")
+            raw = json.loads(gzip.decompress(kept[-1].read_bytes()))
+        else:
+            opened = playlists.Cache(data / "raw" / "opened.json")
+            if opened.data.get("date", "") < (today - timedelta(days=3)).isoformat():
+                opened.data = {"date": today.isoformat()}
+            taken = opened.data["date"]  # a run that is started again finishes the snapshot it began
+            raw = playlists.fetch(sounds, chosen["mainstream"], date.fromisoformat(taken), Deezer(), cache, opened)
+            both = raw["sounds"].keys() & saved.keys()
+            if 2 * sum(len(raw["sounds"][s]["playlists"]) for s in both) < sum(saved[s]["playlists"] for s in both):
+                raise SystemExit("Deezer gave less than half of what it gave last time, so the snapshot you have stays as it is.")
+            (data / "raw" / f"playlists-{taken}.json.gz").write_bytes(gzip.compress(json.dumps(raw, ensure_ascii=False).encode()))
+        save(snapshot, playlists.match(playlists.measure(raw, sounds), raw, MusicBrainz(), cache))
         print(f"Playlist snapshot saved after {minutes(started)}")
     if not snapshot.exists():
         raise SystemExit("No playlist snapshot yet: run python3 track.py --playlists first")
@@ -50,32 +63,36 @@ def main():
     past = [load(f) for f in sorted(weeks.glob("*.json"))]
     if not args.offline:
         earlier = [w for w in past if w["date"] < today.isoformat()]
-        gap = (today - date.fromisoformat(earlier[-1]["date"])).days if earlier else 90
+        complete = [w["date"] for w in earlier if "arrivals" not in w["missing"]]
+        gap = (today - date.fromisoformat(complete[-1])).days if complete else 90
         cache, draft = playlists.Cache(data / "known.json"), playlists.Cache(data / "raw" / f"week-{today}.json")
         sites = ListenBrainz(), MusicBrainz(), Wikipedia(), AppleMusic()
         try:
-            week = weekly.read_week(sounds, scenes, earlier, today, *sites, cache, draft, days=max(14, min(90, gap + 7)))
+            arrivals = weekly.still_here(earlier, scenes)
+            week = weekly.read_week(sounds, scenes, arrivals, today, *sites, cache, draft, days=max(14, min(90, gap + 7)))
         finally:
             cache.save()
         save(weeks / f"{today}.json", week)
         past = earlier + [week]
         print(f"Finished after {minutes(started)}")
+        if week["missing"]:
+            print(f"Not read this time: {', '.join(week['missing'])}. Started again today, it will only ask for those.")
     if not past:
         raise SystemExit("Nothing saved yet: run python3 track.py first")
 
-    result = report.build(scenes, past[-1], sounds, [a for w in past for a in w["arrivals"]])
+    result = report.build(scenes, past[-1], sounds, past[:-1])
     for part, rows in result.items():
         save(data / "latest" / f"{part}.json", rows, indent=1)
     show(result)
 
 
 def load(path):
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def save(path, content, indent=None):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(content, ensure_ascii=False, indent=indent) + "\n")
+    path.write_text(json.dumps(content, ensure_ascii=False, indent=indent) + "\n", encoding="utf-8")
 
 
 def minutes(started):
@@ -84,11 +101,11 @@ def minutes(started):
 
 def show(result):
     cell = lambda v, unit="%": "-" if v is None else f"{v}{unit}"
-    print(f"\n{'sound':22}{'growing?':18}{'new names?':17}{'plays':>7}{'readers':>9}{'adds':>7}{'new':>6}{'new, by plays':>15}{'top 5':>7}{'abroad':>8}")
+    print(f"\n{'sound':22}{'growing?':18}{'new names?':17}{'people':>8}{'readers':>9}{'adds':>7}{'new':>6}{'new, by people':>16}{'top 5':>7}{'abroad':>8}")
     for r in result["sounds"]:
         print(
-            f"{r['name'][:21]:22}{r['growth']:18}{r['room']:17}{cell(r['plays']):>7}{cell(r['readers']):>9}{cell(r['adds']):>7}"
-            f"{cell(r['new']):>6}{cell(r['new_plays']):>15}{cell(r['top5']):>7}{r['charts_abroad']:>8}"
+            f"{r['name'][:21]:22}{r['growth']:18}{r['room']:17}{cell(r['listeners']):>8}{cell(r['readers']):>9}{cell(r['adds']):>7}"
+            f"{cell(r['new']):>6}{cell(r['new_listeners']):>16}{cell(r['top5']):>7}{cell(r['charts_abroad'], ''):>8}"
         )
 
 

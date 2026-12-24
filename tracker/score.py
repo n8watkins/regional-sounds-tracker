@@ -13,8 +13,11 @@ NEWCOMER_YEARS = 3    # first release at most this long ago
 RECENT_DAYS = 180     # "recent" playlist adds
 KEEPER_DAYS = 455     # a playlist that still holds songs this old does not throw old songs away
 MIN_PLAYLISTS = 8     # fewer than this and we say so instead of scoring
-PER_PLAYLIST = 40     # newest adds counted per playlist, so one huge playlist cannot speak for a scene
-MIN_PLAYS = 300       # fewest plays in the shorter period before we compare periods
+PER_PLAYLIST = 40     # adds counted per playlist, so one huge playlist cannot speak for a scene
+MIN_NEW = 3           # with fewer new names than this among the artists people play, their share says nothing
+MIN_LISTENERS = 60    # fewest listeners, added up over the artists of a sound, before we compare periods
+SAME_PEOPLE = 3       # one listener turned up with two to three artists of a scene in the scenes we checked
+WIDE = 2.0            # a range whose top is more than this many times its bottom answers nothing
 WEEKS = 13            # weeks of Wikipedia reading compared with the same number of weeks before
 MIN_READERS = 300     # fewest article views in either stretch before we compare them
 MIN_YARDSTICKS = 8    # other articles needed to know what an ordinary change looks like
@@ -36,14 +39,14 @@ def song_date(track, today):
     """Best guess at when a song first came out.
 
     Reissues and compilations carry a late release date. The recording code (ISRC) holds the year it was
-    registered, so when that is earlier we trust it instead.
+    registered, so when that is earlier we trust it instead. Songs due next year already carry next year's code.
     """
     released = _parse(track.get("released"))
     code = (track.get("isrc") or "").replace("-", "")
     if len(code) == 12 and code[5:7].isdigit():
         yy = int(code[5:7])
-        year = 2000 + yy if 2000 + yy <= today.year else 1900 + yy
-        if released is None or year < released.year:
+        year = 2000 + yy if yy <= today.year % 100 + 1 else 1900 + yy
+        if year >= 1950 and (released is None or year < released.year):
             return date(year, 7, 1)
     return released
 
@@ -62,12 +65,17 @@ def is_newcomer(first_release, today):
 
 
 def recent_spots(playlists, today):
-    """[(playlist index, song)]: each playlist's newest songs, as long as they went in within RECENT_DAYS."""
+    """[(playlist index, song)]: each playlist's newest songs, as long as they went in within RECENT_DAYS.
+
+    Songs that went in at the same moment are taken in a fixed but random order. Deezer's own numbers would not do:
+    they grow with time, so the oldest songs would always come first.
+    """
     since = today - timedelta(days=RECENT_DAYS)
+    shuffled = lambda track: track * 2654435761 % 2**32
     out = []
     for i, p in enumerate(playlists):
         fresh = [s for s in p["songs"] if s["added"] and day_of(s["added"]) >= since]
-        out += [(i, s) for s in sorted(fresh, key=lambda s: (-s["added"], s["track"]))[:PER_PLAYLIST]]
+        out += [(i, s) for s in sorted(fresh, key=lambda s: (-s["added"], shuffled(s["track"])))[:PER_PLAYLIST]]
     return out
 
 
@@ -95,7 +103,7 @@ def newcomer_share(sample, first_release, today):
 
     sample: [(playlist index, song)]; artists we could not date are left out and counted.
     """
-    groups, unknown = {}, 0
+    groups, unknown, names = {}, 0, set()
     for i, s in sample:
         first = first_release.get(s["artist"])
         if not first:
@@ -103,9 +111,10 @@ def newcomer_share(sample, first_release, today):
             continue
         h, t = groups.get(i, (0, 0))
         groups[i] = (h + is_newcomer(first, today), t + 1)
+        names |= {s["artist"]} if is_newcomer(first, today) else set()
     out = share_with_range(list(groups.values()))
     if out:
-        out["unknown"] = unknown
+        out.update(unknown=unknown, names=len(names))
     return out
 
 
@@ -151,16 +160,20 @@ def tempo(sample, tracks, low, high):
 
 
 def playlist_adds(playlists, today):
-    """Songs added per month: last 90 days against the nine months before, per playlist.
+    """Songs added in the last 90 days and in the nine months before, per playlist.
 
-    Only playlists that keep their old songs are used. Others delete old adds, which would make
-    every sound look as if it were growing.
+    Only playlists that were there all along and still hold old songs are used. Others delete old songs, which
+    would make every sound look as if it were growing. And many are copies that came with the dates of the list
+    they were made from and then stood still, which would make a sound look as if it were dying.
     """
+    there = (today - timedelta(days=KEEPER_DAYS)).isoformat()
     pairs = []
     for p in playlists:
         days = [(today - day_of(s["added"])).days for s in p["songs"] if s["added"]]
-        if days and max(days) >= KEEPER_DAYS:
-            pairs.append((sum(d <= 90 for d in days), sum(90 < d <= 365 for d in days)))
+        if days and max(days) >= KEEPER_DAYS and "2000" < p["created"] <= there:
+            now, before = sum(d <= 90 for d in days), sum(90 < d <= 365 for d in days)
+            weight = min(1, PER_PLAYLIST / max(1, now + before))
+            pairs.append((weight * now, weight * before))
     return pairs
 
 
@@ -175,7 +188,7 @@ def ratio_with_range(pairs, scale=275 / 90, rounds=1000, seed=11):
     for _ in range(rounds):
         pick = [pairs[rng.randrange(len(pairs))] for _ in pairs]
         a, b = sum(x for x, _ in pick), sum(y for _, y in pick)
-        draws.append((a + 0.5) / (b + 0.5) * scale)
+        draws.append(a / max(1, b) * scale)
     draws.sort()
     return {
         "value": now / before * scale,
@@ -185,53 +198,88 @@ def ratio_with_range(pairs, scale=275 / 90, rounds=1000, seed=11):
     }
 
 
-def plays_growth(artists, site_rows, rounds=1000, seed=13):
-    """Daily plays now against before, divided by the same change across all of ListenBrainz.
+def stretches(listening, past=()):
+    """Which finished periods are compared: (names of the periods that make up "now", its span, the span before).
 
-    artists: [{"now": {"plays", "from", "to", "updated", "biggest_fan"} or None, "before": the same}].
-    None means nobody played them then, which counts as zero: new acts and fading ones both belong in the sum.
-    site_rows: [[from, to, plays]], everyone's plays month by month.
-    Each artist's single biggest fan is taken out of both periods, so one devoted listener cannot make a
-    trend. The range comes from redrawing artists, so one hit does not pass for a whole scene growing.
+    ListenBrainz keeps the last finished year, half year and quarter up to date, but not the running year. So "now"
+    is the half year and quarter that came after the last full year, and "before" is that year. In the first months
+    of a year nothing has come after it yet: then it is compared with the year before, from our own records (past).
     """
-    now, before = ([a[side] for a in artists] for side in ("now", "before"))
-    if not any(now) or not any(before):
+    periods, parts = listening["periods"], []
+    if "year" not in periods:
         return None
-    site_now, site_before = (_site_rate(site_rows, next(p for p in side if p)) for side in (now, before))
-    counted = [sum(p["plays"] - p["biggest_fan"] for p in side if p) for side in (now, before)]
-    rows = [(_rate(n), _rate(b)) for n, b in zip(now, before) if n or b]
-    if len(rows) < 5 or min(counted) < MIN_PLAYS or not site_now or not site_before:
-        return None
-    baseline = site_now / site_before
-    rng = random.Random(seed)
-
-    def ratio(pick):
-        total = sum(b for _, b in pick)
-        return sum(n for n, _ in pick) / total / baseline if total else None
-
-    draws = sorted(x for x in (ratio([rows[rng.randrange(len(rows))] for _ in rows]) for _ in range(rounds)) if x is not None)
-    return {
-        "value": ratio(rows),
-        "low": draws[int(0.05 * len(draws))],
-        "high": draws[int(0.95 * len(draws)) - 1],
-        "n": len(rows),
-        "plays": counted[0],
-    }
+    start, end = periods["year"]
+    for name in sorted({"half_yearly", "quarter"} & periods.keys(), key=lambda n: periods[n]):
+        if periods[name][0] >= end:
+            parts.append(name)
+            end = periods[name][1]
+    if parts:
+        return parts, [periods[parts[0]][0], end], periods["year"]
+    before = [w["periods"]["year"] for w in past if w["periods"].get("year", [0, 0])[1] == start]
+    return (["year"], periods["year"], before[-1]) if before else None
 
 
-def newcomer_plays(artists, today, rounds=1000, seed=19):
-    """Share of a sound's plays that go to artists whose first release is under three years old.
+def now_and_before(listening, past=()):
+    """{artist: (listeners now, listeners before)} for every artist who was read."""
+    found = stretches(listening, past)
+    if not found:
+        return {}
+    parts, _, before = found
+    count = lambda got, names: sum(got[n][0] for n in names if n in got)
+    artists, kept = listening["artists"], {}
+    if parts != ["year"]:
+        return {m: (count(got, parts), count(got, ["year"])) for m, got in artists.items()}
+    for week in past:
+        if week["periods"].get("year") == before:
+            kept.update({m: count(got, ["year"]) for m, got in week["artists"].items()})
+    return {m: (count(got, ["year"]), kept[m]) for m, got in artists.items() if m in kept}
 
-    artists: [(first release, period or None)]. Same idea as newcomer_share, but measured by what people
-    listen to instead of what they put in playlists, and it can be repeated every week.
+
+def listeners_growth(artists, rounds=1000, seed=13):
+    """Listeners now over listeners before, added up over artists: [(now, before)].
+
+    People, not plays: in small scenes one devoted fan can make most of an artist's plays. The two periods differ in
+    length, so the number only means something next to the same number for other sounds (see against_typical).
+    The range comes from redrawing artists, so one hit does not pass for a scene growing, and is widened because
+    the same few people often listen to several artists of a scene.
     """
-    rows = [(is_newcomer(first, today), _rate(period)) for first, period in artists if first and period]
-    if len(rows) < 10 or not sum(r for _, r in rows):
+    rows = [r for r in artists if sum(r)]
+    now, before = sum(n for n, _ in rows), sum(b for _, b in rows)
+    if len(rows) < 5 or min(now, before) < MIN_LISTENERS:
         return None
-    share = lambda pick: sum(r for new, r in pick if new) / (sum(r for _, r in pick) or 1)
+    rng, draws = random.Random(seed), []
+    luck = math.sqrt(SAME_PEOPLE * (1 / now + 1 / before))
+    for _ in range(rounds):
+        pick = [rows[rng.randrange(len(rows))] for _ in rows]
+        draws.append(sum(n for n, _ in pick) / max(1, sum(b for _, b in pick)) * math.exp(rng.gauss(0, luck)))
+    draws.sort()
+    return {"value": now / before, "low": draws[int(0.05 * rounds)], "high": draws[int(0.95 * rounds) - 1], "n": len(rows)}
+
+
+def against_typical(measures):
+    """Divide every sound's change by the one in the middle, so 1 means "like the typical sound here".
+
+    This takes out what they all share: periods of different length, a site that grows, playlists that lose old songs.
+    """
+    values = [m["value"] for m in measures.values() if m]
+    middle = median(values) if values else 1
+    return {k: m and {part: v if part == "n" else v / middle for part, v in m.items()} for k, m in measures.items()}
+
+
+def newcomer_listeners(artists, today, rounds=1000, seed=19):
+    """Share of a sound's listeners who go to artists whose first release is under three years old.
+
+    artists: [(first release, listeners)]. Same idea as newcomer_share, but measured by what people listen to
+    instead of what they put in playlists, and it can be repeated every week.
+    """
+    rows = [(is_newcomer(first, today), people) for first, people in artists if first and people]
+    if len(rows) < 10 or sum(n for _, n in rows) < MIN_LISTENERS or sum(new for new, _ in rows) < MIN_NEW:
+        return None
+    share = lambda pick: sum(n for new, n in pick if new) / sum(n for _, n in pick)
     rng = random.Random(seed)
     draws = sorted(share([rows[rng.randrange(len(rows))] for _ in rows]) for _ in range(rounds))
-    return {"value": share(rows), "low": draws[int(0.05 * rounds)], "high": draws[int(0.95 * rounds) - 1], "n": len(rows)}
+    spread = {"low": draws[int(0.05 * rounds)], "high": draws[int(0.95 * rounds) - 1]}
+    return {"value": share(rows), **spread, "n": len(rows), "names": sum(new for new, _ in rows)}
 
 
 def readers_change(weeks):
@@ -268,32 +316,15 @@ def readers_growth(weeks, others, rounds=1000, seed=17):
     }
 
 
-def _end(period):
-    """A period still running is stamped with its future end, so stop at the last update."""
-    return min(period["to"], period["updated"])
-
-
-def _rate(period):
-    if not period:
-        return 0.0
-    return (period["plays"] - period["biggest_fan"]) / max(1.0, (_end(period) - period["from"]) / 86400)
-
-
-def _site_rate(site_rows, period):
-    start, end = period["from"], _end(period)
-    inside = [r for r in site_rows or [] if r[0] >= start and r[0] < end]
-    return sum(r[2] for r in inside) / max(1.0, (end - start) / 86400) if inside else None
-
-
 def direction(measure, line=1.0):
-    """"up" or "down" only when the whole range is on one side of the line."""
+    """"up" or "down" only when the whole range is on one side of the line, "flat" when it is narrow and around it."""
     if not measure:
         return "unknown"
     if measure["low"] > line:
         return "up"
     if measure["high"] < line:
         return "down"
-    return "flat"
+    return "flat" if measure["high"] <= WIDE * measure["low"] else "unknown"
 
 
 def growth_verdict(signals):
@@ -308,15 +339,10 @@ def growth_verdict(signals):
         return "growing" if ups >= 2 else "maybe growing"
     if downs:
         return "cooling" if downs >= 2 else "maybe cooling"
-    return "steady"
+    return "no clear change"
 
 
 def room_verdict(share, typical):
     """Compare the newcomer share with the typical one across all sounds."""
-    if not share:
-        return "not enough data"
-    if share["low"] > typical:
-        return "open"
-    if share["high"] < typical:
-        return "hard to enter"
-    return "average"
+    words = {"up": "open", "down": "hard to enter", "flat": "in between", "unknown": "not enough data"}
+    return words[direction(share, typical)]

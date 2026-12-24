@@ -1,4 +1,11 @@
 {
+ "mainstream": [
+  "top hits 2026", "pop hits 2026", "hits du moment 2026", "rap us 2026", "rap français 2026", "r&b hits 2026", "dance hits 2026",
+  "edm 2026", "tech house 2026", "afro house 2026", "latin hits 2026", "reggaeton 2026", "banda y norteño 2026", "salsa 2026",
+  "guaracha 2026", "sertanejo 2026", "forró 2026", "piseiro 2026", "pagode 2026", "funk brasil 2026", "afrobeats 2026", "gqom 2026",
+  "bongo flava", "dancehall 2026", "zouk 2026", "j-pop", "muzica romaneasca 2026", "punjabi songs", "bollywood 2026",
+  "pop indonesia", "dangdut koplo", "opm hits", "arabic hits 2026", "old school soul", "drum and bass 2026"
+ ],
  "sounds": [
   {
    "id": "amapiano",
@@ -7,11 +14,10 @@
    "about": "Slow-rolling house with shuffling shakers, a deep sliding “log drum” bassline, jazzy keys and long builds, topped with soulful or chanted vocals.",
    "origin": "Townships around Johannesburg and Pretoria, South Africa, in the 2010s.",
    "tempo": [110, 115],
-   "queries": ["amapiano 2026", "amapiano hits", "new amapiano", "amapiano grooves", "private school amapiano"],
+   "queries": ["amapiano 2026", "amapiano hits", "new amapiano", "amapiano grooves", "private school amapiano", "amapiano", "yanos", "piano hub"],
    "anchors": ["Kabza De Small", "DJ Maphorisa", "Kelvin Momo", "De Mthuda", "Mr JazziQ", "Uncle Waffles", "Young Stunna", "DBN Gogo", "TitoM", "Yuppe", "Scotts Maphuma", "Al Xapo", "Thatohatsi"],
    "not_words": ["afropiano", "type beat", "piano cover", "solo piano", "japanese amapiano", "amapiano remix"],
    "related": ["3-step"],
-   "musicbrainz_tag": "amapiano",
    "wikipedia": {"language": "en", "title": "Amapiano"},
    "reports": [
     {"statement": "South Africans made up 41% of amapiano's listeners in 2022 and 55% in 2026, so the audience is getting more local.", "source": "Chartmetric and Splice", "url": "https://www.digitalmusicnews.com/2026/07/21/chartmetric-splice-data-report/", "date": "Jul 2026"},
@@ -26,11 +32,10 @@
    "about": "Mid-tempo house with three kicks in each bar instead of four, plus log drums, broken percussion, jazzy keys or horns and soulful vocals.",
    "origin": "Johannesburg, South Africa, around 2020. Usually credited to Thakzin, though other producers dispute it.",
    "tempo": [113, 120],
-   "queries": ["3 step", "3 step afro house 2026", "3 step 2026", "3-step south africa"],
+   "queries": ["3 step", "3 step afro house 2026", "3 step 2026", "3-step south africa", "3 step amapiano", "3step"],
    "anchors": ["Thakzin", "Dlala Thukzin", "Heavy-K", "MÖRDA", "Atmos Blaq", "Jnr SA", "BlaQRhythm", "Kwamzy", "DJ Kwamzy", "Charisse C"],
    "not_words": ["2-step", "2 step", "garage", "3 steps ahead", "waltz", "12-step", "12 step", "tutorial", "afro latin", "thackzindj"],
    "related": ["amapiano"],
-   "musicbrainz_tag": "3-step",
    "reports": [
     {"statement": "Mixmag called it the leading sound of two southern African summers in a row.", "source": "Mixmag", "url": "https://mixmag.net/feature/3-step-afro-houses-evolution-movement-africa-unity", "date": "Oct 2025"},
     {"statement": "Gaining ground at home, but still behind amapiano.", "source": "Music In Africa", "url": "https://musicinafrica.net/magazine/top-amapiano-songs-2026/", "date": "Feb 2026"},
@@ -44,7 +49,7 @@
    "about": "Quick, bouncy electronic dance music built on bolobedu house and wedding songs, with bright sharp synths, busy drums and Auto-Tuned singing, mostly in Sepedi.",
    "origin": "Limpopo, South Africa. It reached the whole country between late 2023 and 2025.",
    "tempo": [125, 135],
-   "queries": ["lekompo hits", "lekompo way", "lekompo 2026", "lekompo", "makompo skompo limpopo"],
+   "queries": ["lekompo hits", "lekompo way", "lekompo 2026", "lekompo", "makompo skompo limpopo", "bolobedu", "limpopo music"],
    "anchors": ["Shebeshxt", "Kharishma", "Naqua SA", "Buddy Sax", "DJ Janisto", "Ba Bethe Gashoazen", "Babethe Gashoazen", "Tribby Wadi Bhozza", "Shandesh", "Janesh", "Hitboss SA", "Slidoo Man"],
    "not_words": ["kompa", "compas", "red elvises", "kizomba", "zouk"],
    "reports": [
@@ -60,10 +65,9 @@
    "about": "Very fast, raw club beats: hard distorted kicks, rattling percussion, chopped vocals from viral clips and a hype man shouting over the top. A faster branch of Nigeria's cruise beat.",
    "origin": "Lagos, Nigeria, 2022. Named by the producer DJ Khalipha.",
    "tempo": [135, 160],
-   "queries": ["mara dance beats", "mara beats", "mara ogba beats", "lagos street beat mara", "cruise beat nigeria"],
+   "queries": ["mara dance beats", "mara beats", "mara ogba beats", "lagos street beat mara", "cruise beat nigeria", "mara beat", "dj yk mule", "cruise beats"],
    "anchors": ["Dj Yk Mule", "Dj Yk Beats", "Dj khalipha", "DJ CORA", "DJ TOBZY IMOLE GIWA", "DJ Tobzy", "DJ Stainless", "Fela 2", "Azzi On The Beat", "Dj kracker", "DJ Lastborn", "DJ_MOB"],
    "not_words": ["masai", "maasai", "mara sattei", "mara!", "мара", "cruise ship", "pablo cruise", "tom cruise", "garage"],
-   "musicbrainz_tag": "cruise",
    "reports": [
     {"statement": "Mara has reached mainstream Nigerian music and street raves, while the people making it still lack industry backing.", "source": "The Guardian, on AOL", "url": "https://www.aol.co.uk/articles/mad-mara-diy-dance-movement-060056000.html", "date": "Nov 2026"},
     {"statement": "Resident Advisor put Azzi On The Beat's debut album, Mara Gram, among its best records of 2026.", "source": "Resident Advisor", "url": "https://ra.co/features/4535", "date": "Dec 2026"},
@@ -80,7 +84,6 @@
    "queries": ["singeli", "singeli sounds", "singeli mpya 2026", "nyimbo za singeli", "singeli hits"],
    "anchors": ["Msaga Sumu", "Man Fongo", "Sholo Mwamba", "Dulla Makabila", "Meja Kunta", "Balaa MC", "Sisso", "Jay Mitta", "DJ Travella", "D Voice", "Dogo Paten", "Msaka Daily", "Bamba Pana", "Pili Pili Girls"],
    "not_words": ["single", "singuila", "singel "],
-   "musicbrainz_tag": "singeli",
    "wikipedia": {"language": "en", "title": "Singeli"},
    "reports": [
     {"statement": "UNESCO added singeli to its list of living heritage, Tanzania's first entry.", "source": "Semafor", "url": "https://www.semafor.com/article/12/04/2026/tanzanias-high-speed-singeli-music-genre-granted-unesco-cultural-heritage", "date": "Dec 2026"},
@@ -94,14 +97,13 @@
    "home": ["EG"],
    "about": "Loud street electronic music: distorted synths, heavy hand-drum loops and shouted, Auto-Tuned rapping in Egyptian Arabic.",
    "origin": "Working-class districts of Cairo, Egypt, in the late 2000s.",
-   "queries": ["مهرجانات 2026", "مهرجانات", "mahraganat 2026", "mahraganat"],
-   "anchors": ["Essam Sasa", "عصام صاصا", "Hamo El Morshedy", "حمو المرشدي", "Eslam Kabonga", "اسلام كابونجا", "إسلام كابونجا", "Hassan Shakosh", "حسن شاكوش", "Omar Kamal", "عمر كمال", "Hamo Bika", "حمو بيكا", "Oka Wi Ortega", "El Sawareekh", "السواريخ", "Nour El Tot", "نور التوت", "Ali Loka", "علي لوكا", "3enba", "عنبة", "Double Zuksh", "دبل زوكش", "Muslim", "مسلم", "Mody Amin", "مودي امين", "Kozbara", "كزبرة", "Sadat El Alamy", "Figo"],
+   "queries": ["مهرجانات 2026", "مهرجانات", "mahraganat 2026", "mahraganat", "electro shaabi"],
+   "anchors": ["Essam Sasa", "عصام صاصا", "Hamo El Morshedy", "حمو المرشدي", "Eslam Kabonga", "اسلام كابونجا", "إسلام كابونجا", "Hassan Shakosh", "حسن شاكوش", "Omar Kamal", "عمر كمال", "Hamo Bika", "حمو بيكا", "Oka Wi Ortega", "El Sawareekh", "السواريخ", "Nour El Tot", "نور التوت", "Ali Loka", "علي لوكا", "3enba", "عنبة", "Double Zuksh", "دبل زوكش", "Muslim", "مسلم", "Mody Amin", "مودي امين", "Kozbara", "كزبرة", "Sadat El 3almy", "Figo"],
    "not_words": ["شيلات", "خليجي", "عراقي"],
-   "musicbrainz_tag": "mahraganat",
    "wikipedia": {"language": "en", "title": "Mahraganat"},
    "reports": [
-    {"statement": "One singer, Essam Sasa, had ten of the 50 most-streamed songs in Egypt on Spotify at the same time.", "source": "Rolling Stone MENA", "url": "https://mena.rollingstone.com/music/music-features/mahraganat-great-streaming-heist/", "date": "Sep 2026"},
-    {"statement": "Hamo El Morshedy reached fourth place on Billboard Arabia's artist chart, the highest a mahraganat act has been.", "source": "Rolling Stone MENA, in Arabic", "url": "https://mena.rollingstone.com/music/music-features/mahraganat-great-streaming-heist-ar/", "date": "Sep 2026"}
+    {"statement": "One singer, Hamo El Morshedy, had ten of the 50 most-streamed songs in Egypt on Spotify at the same time.", "source": "Rolling Stone MENA", "url": "https://mena.rollingstone.com/music/music-features/mahraganat-great-streaming-heist/", "date": "Sep 2026"},
+    {"statement": "He also reached fourth place on Billboard Arabia's artist chart, higher than any mahraganat act before.", "source": "Rolling Stone MENA, in Arabic", "url": "https://mena.rollingstone.com/music/music-features/mahraganat-great-streaming-heist-ar/", "date": "Sep 2026"}
    ]
   },
   {
@@ -111,10 +113,9 @@
    "about": "Reggaeton-speed beat built on Cuban clave with timba and rumba percussion, a deep kick, a dry snare and chanted, slang-heavy vocals.",
    "origin": "The outer neighbourhoods of Havana, Cuba, around 2006 to 2007. Chocolate MC named it and made it popular.",
    "tempo": [90, 115],
-   "queries": ["reparto cubano 2026", "reparto cubano", "lo más pegado reparto cubano", "reparto 2026", "reparto cubano 2027"],
-   "anchors": ["Chocolate MC", "El Chulo", "Harryson", "Wow Popy", "El Kamel", "Wampi", "Charly & Johayron", "Bebeshito", "Ja Rulay", "Wildey", "Ya Ice Dilan", "Rey Tony", "Helabusador", "Un Titico", "Kimiko y Yordy"],
+   "queries": ["reparto cubano 2026", "reparto cubano", "lo más pegado reparto cubano", "reparto 2026", "reparto cubano 2027", "reparto", "cubaton", "cubaton 2026"],
+   "anchors": ["Chocolate MC", "El Chulo", "Harryson", "Wow Popy", "El Kamel", "Wampi", "Charly & Johayron", "Bebeshito", "Ja Rulay", "Wildey", "Ya Ice Dilan", "Rey Tony", "Helabusador", "Un Titico", "El Kimiko y Yordy"],
    "not_words": ["reparto original", "elenco", "musical", "película", "banda sonora", "teatro", "delivery", "son cubano", "bolero", "trova"],
-   "musicbrainz_tag": "reparto",
    "wikipedia": {"language": "es", "title": "Reparto (género musical)"},
    "reports": [
     {"statement": "“Dichavate”, by three newcomers, reached No. 1 in Peru, No. 2 in Colombia and No. 5 in Spain. That is one song, not the whole scene.", "source": "Billboard", "url": "https://www.billboard.com/lists/biggest-latin-music-stories-2026/", "date": "Dec 2026"},
@@ -128,11 +129,10 @@
    "about": "Fast pulse felt at half time, with tuned metallic snares, piano and synth hooks, heavy sub-bass and short chanted or sung Portuguese vocals.",
    "origin": "Recife, north-east Brazil, around 2008 to 2011.",
    "tempo": [160, 180],
-   "queries": ["brega funk 2026", "brega funk atualizado", "brega funk Recife", "se joga no brega funk", "brega funk 2027"],
+   "queries": ["brega funk 2026", "brega funk atualizado", "brega funk Recife", "se joga no brega funk", "brega funk 2027", "brega funk", "passinho"],
    "anchors": ["Shevchenko e Elloco", "MC Loma e As Gêmeas Lacração", "Mc Troia", "Dadá Boladão", "Felipe Original", "GS O Rei do Beat", "Anderson Neiff", "Gordinho Bolado", "Bacana no Beat", "JS o Mão de Ouro", "Biel XCamoso", "MC Abalo", "Os Neiffs"],
    "not_words": ["mandelão", "mandelao", "automotivo", "phonk", "mtg", "bregadeira", "tecnobrega", "arrocha", "sertanejo", "brega antigo", "gospel"],
    "related": ["mandelao"],
-   "musicbrainz_tag": "brega funk",
    "wikipedia": {"language": "pt", "title": "Brega funk"},
    "reports": [
     {"statement": "A club night in Argentina draws up to 2,000 people, and artists there are mixing brega funk with their own RKT.", "source": "Folha de S.Paulo, reposted", "url": "https://www.noticiasfavoritas.com.br/blog/brega-funk-amadurece-e-avanca-no-cenario-global-22-04-2026-ilustrada/", "date": "Apr 2026"},
@@ -145,14 +145,13 @@
    "home": ["BR"],
    "about": "Harsh, heavy São Paulo baile funk: distorted bass hits, piercing high tones, sparse drums and looped MC vocals. Bruxaria is its darker branch.",
    "origin": "Street parties in São Paulo, Brazil, from about 2016.",
-   "queries": ["funk mandelão 2026", "mandelão 2026", "mandelão", "funk bruxaria", "beat bruxaria", "funk mandelão 2027"],
-   "anchors": ["DJ Arana", "DJ Blakes", "DJ K", "DJ Wizard", "DJ P7", "Mu540", "DJ Dayeh", "D.Silvestre", "DJ Bonekinha Iraquiana", "DJ Guih Da ZO", "DJ Patrick R", "DJ Jeeh FDC", "DJ Bratti", "DJ Léo da 17", "DJ Pablo RB", "MC GW", "Mc Pipokinha"],
+   "queries": ["funk mandelão 2026", "mandelão 2026", "mandelão", "funk bruxaria", "beat bruxaria", "funk mandelão 2027", "funk automotivo", "bruxaria"],
+   "anchors": ["DJ Arana", "DJ Blakes", "DJ K", "DJ Wizard", "DJ P7", "Mu540", "DJ Dayeh", "D.Silvestre", "DJ Bonekinha Iraquiana", "DJ Guih Da ZO", "DJ Patrick R", "DJ Jeeh FDC", "DJ Bratti", "DJ Léo da 17", "DJ Pablo RB", "Mc Pipokinha"],
    "not_words": ["phonk", "slowed", "sped up", "brega", "mtg", "150 bpm", "consciente", "sertanejo"],
    "related": ["brega-funk"],
-   "musicbrainz_tag": "funk mandelão",
    "reports": [
     {"statement": "Brazilian funk as a whole earned 36% more on Spotify in 2025, the fastest rise of its big genres. There is no figure for mandelão alone.", "source": "Spotify", "url": "https://newsroom.spotify.com/2026-03-11/loud-and-clear-music-economics-highlights/", "date": "Mar 2026"},
-    {"statement": "An interview with DJ K describes bruxaria as the most popular kind of funk in São Paulo.", "source": "Mixmag", "url": "https://mixmag.net/feature/the-mix-073-dj-k-brazil-bruxaria-funk-mandelao-interview", "date": "Sep 2025"},
+    {"statement": "DJ K, a leading bruxaria producer, calls it the most popular kind of funk in São Paulo. That is his own view, not a count.", "source": "Mixmag", "url": "https://mixmag.net/feature/the-mix-073-dj-k-brazil-bruxaria-funk-mandelao-interview", "date": "Sep 2025"},
     {"statement": "Posts tagged #brazilianfunk rose 34% in Europe between February and May 2026.", "source": "Billboard Brasil", "url": "https://billboard.com.br/brazilian-phonk-crescimento-global-tiktok-funk/", "date": "2026"}
    ]
   },
@@ -163,10 +162,9 @@
    "about": "Romantic, syncopated songs on an arranger keyboard, felt at half time, with light electronic percussion, saxophone or guitar and heartbreak vocals close to bolero.",
    "origin": "Candeias, Bahia, Brazil, around 2000. Neighbouring Sergipe is now a second centre.",
    "tempo": [120, 140],
-   "queries": ["arrocha 2026", "as melhores do arrocha", "arrocha e seresta 2026", "seresta 2026", "arrocha 2027"],
+   "queries": ["arrocha 2026", "as melhores do arrocha", "arrocha e seresta 2026", "seresta 2026", "arrocha 2027", "arrocha", "seresta"],
    "anchors": ["Silvanno Salles", "Tayrone", "Pablo", "Unha Pintada", "Devinho Novaes", "Thiago Aquino", "Nadson O Ferinha", "Toque Dez", "Natanzinho Lima", "Grelo", "J. Eskine", "Yasmin Sensação", "Heitor Santos", "Asas Livres", "Kart Love", "Luanzinho Moraes"],
    "not_words": ["sertanejo", "universitário", "arrochadeira", "arrocha funk", "pagodão", "piseiro", "forró", "choro", "modinha", "gospel"],
-   "musicbrainz_tag": "arrocha",
    "wikipedia": {"language": "pt", "title": "Arrocha"},
    "reports": [
     {"statement": "“Resenha 011”, a medley of funk and arrocha, topped the Billboard Brasil Hot 100. Its hosts are funk acts, so arrocha is spreading into funk.", "source": "Billboard Brasil", "url": "https://billboard.com.br/resenha-011-dg-batidao-stronda-hot-100/", "date": "Dec 2026"},
@@ -181,7 +179,7 @@
    "about": "Reggaeton drums with dry, bass-heavy mixes, old-school samples, chopped vocal drops and explicit chanted verses in Mexico City slang. Newer acts add trap, plugg and jerk.",
    "origin": "Clubs and street parties in and around Mexico City, out of a scene that began in the 1990s and early 2000s.",
    "tempo": [88, 106],
-   "queries": ["reggaetón mexa", "reggaeton mexa 2026", "reggaeton mexa 2027", "perreo mexa"],
+   "queries": ["reggaetón mexa", "reggaeton mexa 2026", "reggaeton mexa 2027", "perreo mexa", "reggaeton mexicano"],
    "anchors": ["Uzielito Mix", "Dani Flow", "El Bogueto", "Bellakath", "El Malilla", "Yeri Mua", "Yng Lvcas", "Profeta Yao Yao", "Cachirula", "Loojan", "Kevis & Maykyy", "Kevis", "Maykyy", "Joss ML", "Chzter"],
    "not_words": ["corridos", "regional mexicano", "banda", "old school", "viejito", "chileno", "puerto rico", "cristiano"],
    "reports": [
@@ -197,10 +195,9 @@
    "about": "Acoustic requinto leads over twelve-string guitar and bass, with alto horns and usually no drum kit. Low, trap-influenced singing.",
    "origin": "North-west Mexico and the Los Angeles label Rancho Humilde. Named after Natanael Cano's 2019 album.",
    "tempo": [85, 110],
-   "queries": ["corridos tumbados 2026", "corridos tumbados", "corridos tumbados mix", "corridos tumbados 2027"],
+   "queries": ["corridos tumbados 2026", "corridos tumbados", "corridos tumbados mix", "corridos tumbados 2027", "corridos bélicos", "corridos 2026", "corridos"],
    "anchors": ["Natanael Cano", "Fuerza Regida", "Junior H", "Luis R Conriquez", "Peso Pluma", "Gabito Ballesteros", "Oscar Maydon", "Tito Double P", "Neton Vega", "Clave Especial", "Victor Mendivil", "El De Las R's", "Rey Quinto", "Xavi", "Legado 7"],
    "not_words": ["banda", "norteño", "mariachi", "ranchera", "cumbia", "viejitos", "corridos verdes", "reggaeton", "cristiano", "católicos"],
-   "musicbrainz_tag": "corrido tumbado",
    "wikipedia": {"language": "en", "title": "Corridos tumbados"},
    "reports": [
     {"statement": "Chart streams of tumbados and related styles fell 20.8% in Mexico in 2026, the first drop since 2021.", "source": "El Universal", "url": "https://www.eluniversal.com.mx/espectaculos/corridos-tumbados-pasan-de-las-historias-del-narco-a-las-canciones-de-desamor/", "date": "Dec 2026"},
@@ -215,14 +212,13 @@
    "about": "Fast four-on-the-floor kick with Afro-Venezuelan drum patterns, hard synth lines drawn from techno, acid and trance, and short sampled shouts. Mostly instrumental.",
    "origin": "Sound-system parties in west Caracas, Venezuela, in the 1990s. DJ Babatr is credited as its main creator.",
    "tempo": [130, 150],
-   "queries": ["raptor house", "changa tuki", "raptor house Venezuela"],
+   "queries": ["raptor house", "changa tuki", "raptor house Venezuela", "tuki", "dj babatr"],
    "anchors": ["Dj Babatr", "DJ Yirvin", "Dj Deep RH", "Phran", "Pocz", "DJ Sueldominimo"],
    "not_words": ["raptors", "jurassic", "dinosaur", "dubstep", "riddim", "aleteo", "tech house", "f-22"],
-   "musicbrainz_tag": "changa tuki",
    "wikipedia": {"language": "en", "title": "Raptor house"},
    "reports": [
     {"statement": "Beatport made raptor house one of four sub-genres in its new Latin Electronic section.", "source": "Resident Advisor", "url": "https://ra.co/news/85013", "date": "Apr 2026"},
-    {"statement": "DJ Babatr played Berlin, Barcelona, Helsinki and Lisbon in 2026. Nearly all the attention abroad is on this one artist.", "source": "Resident Advisor listings", "url": "https://ra.co/events/2387701", "date": "2026"},
+    {"statement": "DJ Babatr played Berlin, Barcelona, Helsinki and Lisbon in 2026. We found far fewer dates in Europe for others from the scene.", "source": "Resident Advisor listings", "url": "https://ra.co/dj/djbaba-2/past-events", "date": "2026"},
     {"statement": "DJ Babatr says it is only new to people who never knew it.", "source": "Mixmag", "url": "https://mixmag.net/feature/the-mix-081-dj-babatr-raptor-house-venezuela-interview-roots-echoes", "date": "Oct 2025"}
    ]
   },
@@ -237,7 +233,6 @@
    "anchors": ["Triple Kay International", "Triple Kay", "Asa Bantan", "Reo", "Ridge", "Mr Ridge", "litleboy lsbeats767", "HollyG", "DJ SOFTEE", "1T1", "Miimii KDS", "Theomaa", "LeJuh", "Trilla-G", "BRG Hollywood"],
    "not_words": ["bouillon", "soup", "recipe", "zouk", "konpa", "kompa"],
    "related": ["shatta"],
-   "musicbrainz_tag": "bouyon",
    "wikipedia": {"language": "en", "title": "Bouyon music"},
    "reports": [
     {"statement": "“Bouwéy” by 1T1 and Theomaa took 15 months to go gold in France. “Pow Pow / Allo Doudou”, made with the rap star Niska, took three.", "source": "SNEP, France's record industry body", "url": "https://snepmusique.com/les-certifications/", "date": "Oct 2026"},
@@ -256,12 +251,11 @@
    "anchors": ["Maureen", "Meryl", "N'Ken", "Bamby", "Shannon", "X-Man", "Natoxie", "Danthology", "Blaiz Fayah", "Attachingboy", "Shaydee's", "Jahlys"],
    "not_words": ["shatta wale", "shatta movement", "ghana", "afrobeats", "zouk"],
    "related": ["bouyon"],
-   "musicbrainz_tag": "shatta",
    "wikipedia": {"language": "fr", "title": "Shatta"},
    "reports": [
     {"statement": "“Coco Chanel” by Meryl and Eva went from release to diamond in France in about nine months. The first platinum shatta single came only in 2024.", "source": "Pep’s & Actus", "url": "https://pepseeactus.com/coco-chanel-de-meryl-et-eva-decroche-le-single-de-diamant/", "date": "Sep 2026"},
     {"statement": "“Shatta Confessions” by Meryl and N'Ken went diamond in 14 months.", "source": "Tropiques FM", "url": "https://www.tropiquesfm.com/shatta-confessions-de-meryl-n-ken-certifie-disque-de-diamant", "date": "Aug 2026"},
-    {"statement": "French stars are already using the sound, with hits by Damso and Kalash and by Théodora.", "source": "Billboard France", "url": "https://fr.billboard.com/shatta-bouyon-les-antilles-influencent-les-plus-gros-hits-du-moment/", "date": "Apr 2025"}
+    {"statement": "A star from outside has used the sound: the rapper Damso, in the hit “Alpha” with Kalash from Martinique.", "source": "Billboard France", "url": "https://fr.billboard.com/shatta-bouyon-les-antilles-influencent-les-plus-gros-hits-du-moment/", "date": "Apr 2025"}
    ]
   },
   {
@@ -271,7 +265,7 @@
    "about": "Mid-tempo blues and R&B grooves with programmed drums, warm bass, organ or horns and gospel-style singing about parties and love. Trail ride songs add country touches and line-dance calls.",
    "origin": "The US Deep South, out of 1960s soul. Its trail ride line-dance strand took off from 2023.",
    "tempo": [100, 125],
-   "queries": ["southern soul 2026", "trail ride southern soul", "southern soul line dance", "new southern soul"],
+   "queries": ["southern soul 2026", "trail ride southern soul", "southern soul line dance", "new southern soul", "southern soul", "southern soul mix", "southern soul blues", "southern soul party", "southern soul hits"],
    "anchors": ["803Fresh", "Tonio Armani", "S Dott", "Marcellus TheSinger", "Marcellus the Singer", "Mike Clark Jr", "King George", "Jeter Jones", "Willie Clayton", "O. B. Buchana", "Tucka", "Pokey Bear", "Sir Charles Jones", "West Love", "J-Wonn", "Big Yayo", "T.K. Soul"],
    "not_words": ["1960s", "60s", "stax", "muscle shoals", "otis redding", "classic soul", "southern rock", "trail running"],
    "reports": [
@@ -287,10 +281,9 @@
    "about": "Four-on-the-floor drums with swung garage hi-hats, heavy warped basslines as the main hook and pitched vocal samples. Bassline runs a little faster and often carries northern English MCs.",
    "origin": "Speed garage: London, mid-1990s. Bassline: Sheffield, early 2000s.",
    "tempo": [130, 142],
-   "queries": ["speed garage 2026", "speed garage", "UK bassline 2026", "bassline house", "new speed garage"],
+   "queries": ["speed garage 2026", "speed garage", "UK bassline 2026", "bassline house", "new speed garage", "ukg speed garage", "bassline 2026", "niche bassline"],
    "anchors": ["Bad Boy Chiller Crew", "DJ Q", "Holy Goof", "Interplanetary Criminal", "Sammy Virji", "Soul Mass Transit System", "Y U QT", "Bushbaby", "Main Phase", "Silva Bumpa", "NOTION", "MPH", "Club Angel", "Oppidan", "Skepsis", "Darkzy"],
    "not_words": ["garage rock", "2-step", "old school", "bass guitar", "tutorial", "drum and bass", "future garage"],
-   "musicbrainz_tag": "speed garage",
    "wikipedia": {"language": "en", "title": "Speed garage"},
    "reports": [
     {"statement": "Downloads of speed garage samples on Splice rose 625% in 2025, to more than 3 million. That counts people making it, not people listening.", "source": "Splice and MIDiA", "url": "https://nxtnowmusic.com/musicfeatures/splice-midia-research-unveil-music-trends-of-2026", "date": "Jan 2026"},
@@ -305,10 +298,9 @@
    "about": "Bouncing kick pattern with triplets, chopped vocals, bed-squeak effects and little melody, often built as a remix. Newer strands run much faster.",
    "origin": "Newark, New Jersey, around 1999, adapted from Baltimore club.",
    "tempo": [130, 160],
-   "queries": ["jersey club 2026", "jersey club remix", "jersey club"],
+   "queries": ["jersey club 2026", "jersey club remix", "jersey club", "jersey club mix"],
    "anchors": ["DJ Tameil", "DJ Sliink", "UNIIQU3", "R3LL", "Nadus", "DJ Jayhood", "Cookiee Kawaii", "Bandmanrill", "MCVertt", "HvBurto", "It's Dynamite", "MANIIA", "Elithaproducer", "Toni Kennsa", "DJ Smallz 732", "DJ Lilman", "Kayy Drizz", "DJ Taj"],
    "not_words": ["jersey shore", "football", "channel islands", "nightclub", "phonk", "baltimore club"],
-   "musicbrainz_tag": "jersey club",
    "wikipedia": {"language": "en", "title": "Jersey club"},
    "reports": [
     {"statement": "Downloads of Jersey club samples on Splice fell 21%, though they are still three times their 2023 size.", "source": "Splice", "url": "https://splice.com/trends", "date": "2026"},
@@ -322,10 +314,9 @@
    "about": "Syncopated Balkan and Middle Eastern rhythm, ornamented synth, accordion or clarinet lines and winding vocals about love, money and parties. Trap-manele adds 808 bass and Auto-Tune.",
    "origin": "Romania, mainly Romani musicians. The modern electronic form dates from the 1990s.",
    "tempo": [120, 135],
-   "queries": ["manele 2026", "trapanele 2026", "manele noi", "manele 2027"],
+   "queries": ["manele 2026", "trapanele 2026", "manele noi", "manele 2027", "manele", "trapanele", "manele romanesti"],
    "anchors": ["Nicolae Guta", "Florin Salam", "Adrian Minune", "Vali Vijelie", "Tzanca Uraganu", "Dani Mocanu", "Costel Biju", "Jador", "Bogdan DLP", "Gheboasă", "Luis Gabriel", "Babasha", "Susanu", "Leo de la Kuweit", "Mr. Juve"],
    "not_words": ["muzica populara", "populara", "etno", "lautareasca", "chalga", "turbo folk", "hituri romanesti"],
-   "musicbrainz_tag": "manele",
    "wikipedia": {"language": "en", "title": "Manele"},
    "reports": [
     {"statement": "53 of the 100 biggest songs on Romania's 2026 charts were manele or trap-manele, and 19 of the top 30.", "source": "WOPA study, on Club Antreprenor", "url": "https://www.clubantreprenor.ro/2026/12/17/analiza-harta-culturala-a-romanilor-manelele-ocupa-mai-mult-de-jumatate-din-topurile-muzicale-ale-anului-53-din-100-de-piese-sunt-manele-sau-trap-manele/", "date": "Dec 2026"},
@@ -339,7 +330,7 @@
    "about": "Dholak or dhol loops over trap or EDM drums and heavy low bass, with harmonium pads, flute riffs and blunt, half-spoken vocals, often a man and a woman trading lines.",
    "origin": "Haryana, north India, out of ragini folk singing. The DJ and hip-hop form spread on YouTube in the late 2010s.",
    "tempo": [90, 130],
-   "queries": ["haryanvi 2026", "haryanvi songs", "haryanvi hits", "haryanvi", "haryanvi 101"],
+   "queries": ["haryanvi 2026", "haryanvi songs", "haryanvi hits", "haryanvi", "haryanvi 101", "masoom sharma"],
    "anchors": ["Masoom Sharma", "Dhanda Nyoliwala", "Vikram Sarkar", "Amanraj Gill", "Shiva Choudhary", "Renuka Panwar", "Khasa Aala Chahar", "Gulzaar Chhaniwala", "Sumit Goswami", "Ashu Twinkle", "Banjaare", "Mitta Ror", "Swara Verma", "Raju Punjabi", "Diler Kharkiya", "Ajay Hooda"],
    "not_words": ["punjabi", "bhojpuri", "rajasthani", "himachali", "garhwali", "bhajan", "bollywood"],
    "reports": [
@@ -355,7 +346,7 @@
    "about": "Party songs around 100 BPM that mix reggaeton, hip-hop, R&B and electronic pop with regional dance rhythms. Synth bass, bright hooks and choruses in eastern Indonesian dialects.",
    "origin": "Eastern Indonesia, mainly East Nusa Tenggara, Maluku and Papua. It broke through nationally in 2025.",
    "tempo": [100, 110],
-   "queries": ["lagu timur 2026", "lagu timur", "lagu indonesia timur", "lagu ambon 2026", "hits ambon"],
+   "queries": ["lagu timur 2026", "lagu timur", "lagu indonesia timur", "lagu ambon 2026", "hits ambon", "lagu ambon"],
    "anchors": ["Silet Open Up", "Juan Reza", "Jacson Zeran", "Jacson Seran", "Diva Aurel", "Faris Adam", "Chesylino", "Verry Klau", "Ecko Show", "Toton Caribo", "Wizz Baker", "Justy Aldrin"],
    "not_words": ["jawa timur", "timur tengah", "pantai timur", "rohani", "koplo", "lagu jawa", "hipdut"],
    "related": ["hipdut"],
@@ -372,7 +363,7 @@
    "about": "Rap over a dangdut groove: kendang drum patterns, electronic beats, synths and flute. Verses run at hip-hop pace, then speed up into dance breaks with sung hooks.",
    "origin": "Java, Indonesia. NDX A.K.A. mixed rap with dangdut from 2011, and the name spread after a hit in December 2024.",
    "tempo": [90, 140],
-   "queries": ["hipdut", "hipdut 2026", "lagu hipdut terbaru 2026", "hiphop dangdut"],
+   "queries": ["hipdut", "hipdut 2026", "lagu hipdut terbaru 2026", "hiphop dangdut", "tenxi", "naykilla"],
    "anchors": ["NDX A.K.A.", "NDX AKA", "Pendhoza", "Tenxi", "Naykilla", "Jemsii", "dia", "La Tasya", "INDAHKUS", "Neona"],
    "not_words": ["lawas", "qasidah", "campursari", "funkot", "lagu timur"],
    "related": ["lagu-timur"],
@@ -390,10 +381,10 @@
    "about": "Four-on-the-floor kick at about 140 BPM, heavy bass and high, looping synth hooks that locals call “tiw tiw”, with whistles, sirens and short vocal samples.",
    "origin": "Davao City, southern Philippines, about 2008. Credited to the producer DJ Love.",
    "tempo": [135, 145],
-   "queries": ["budots", "budots remix 2026", "budots 2026", "budots nonstop", "budots dance"],
+   "queries": ["budots", "budots remix 2026", "budots 2026", "budots nonstop", "budots dance", "budots tiktok"],
    "anchors": ["DJ Love (Sherwin Tuna)", "DJ Love", "DJ Danz", "Dj Ericnem", "DJ Sandy", "DJ KRZ", "DJ Rowel", "DJ Jhustine Eyas", "DJ Jhustine", "obese.dogma777", "Dutsbo Bangers"],
+   "started": {"DJ Love (Sherwin Tuna)": 2008, "DJ Love": 2008},
    "not_words": ["budos", "manyao", "funkot", "zumba", "opm classics"],
-   "musicbrainz_tag": "budots",
    "wikipedia": {"language": "en", "title": "Budots"},
    "reports": [
     {"statement": "“Baduy” by VVINK with DJ Love won Pop Song of the Year at the Filipino Music Awards.", "source": "Billboard Philippines", "url": "https://billboardphilippines.com/music/news/baduy-pop-song-of-the-year-filipino-music-awards-2026/", "date": "Oct 2026"},
@@ -410,7 +401,6 @@
    "queries": ["city pop", "シティポップ", "neo city pop", "ネオシティポップ", "japanese city pop"],
    "anchors": ["Miki Matsubara", "松原みき", "Mariya Takeuchi", "竹内まりや", "Anri", "杏里", "Yasuha", "泰葉", "Masayoshi Takanaka", "高中正義", "Toshiki Kadomatsu", "角松敏生", "Taeko Onuki", "Taeko Ohnuki", "大貫妙子", "Junko Ohashi", "大橋純子", "Tomoko Aran", "Meiko Nakahara", "Ginger Root", "ikkubaru", "離婚伝説"],
    "not_words": ["indonesia", "pop kreatif", "future funk", "vaporwave", "suno", "ai cover", "ai generated", "lofi", "lo-fi", "anime", "k-pop", "kpop", "korean", "k-city", "thai"],
-   "musicbrainz_tag": "city pop",
    "wikipedia": {"language": "en", "title": "City pop"},
    "reports": [
     {"statement": "Miki Matsubara's “Mayonaka no Door”, from 1979, came fourth on Billboard Japan's 2026 chart of Japanese songs abroad, up from sixth. That is demand for an old recording, not room for a new act.", "source": "Billboard Japan", "url": "https://www.billboard-japan.com/d_news/detail/167929", "date": "Dec 2026"},
