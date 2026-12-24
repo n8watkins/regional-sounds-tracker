@@ -35,7 +35,7 @@ python3 -m unittest
 
 A full run takes an hour or two, because it asks every site slowly. If a site is down, the week is saved without that part. Start it again the same day and it only asks for what is missing.
 
-Wikipedia lets programs through about twenty times faster when they say how to reach their owner. Nothing about you is sent unless you choose to:
+Wikipedia lets programs through about twenty times faster when they say how to reach their owner. Without that, the readers often stay empty. Nothing about you is sent unless you choose to:
 
 ```bash
 TRACKER_CONTACT="https://example.org/about" python3 track.py

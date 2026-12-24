@@ -16,6 +16,7 @@ LISTENED = 40      # artists per sound whose listeners are read
 MIN_PEOPLE = 20    # an artist whom fewer people ever played cannot show a trend
 ODD = 10           # with this many listeners in one period, none at all in another one is worth a second question
 LAG = 2            # Wikipedia's counts arrive a day or two late
+WIKIPEDIA_MINUTES = 20  # without a contact (see net.py) it can take hours, so we stop and carry on at the next start
 HISTORY = date(2019, 1, 1)
 MAIN_LANGUAGE = 0.05  # share of an article's readers a language needs to be part of the comparison
 # Other regional and dance styles, to know how reading about music changes anyway. Titles as on English Wikipedia.
@@ -40,8 +41,8 @@ def read_week(sounds, scenes, arrivals, today, listenbrainz, musicbrainz, wikipe
     asked = json.dumps([scenes, [(s["id"], s["home"], s.get("wikipedia")) for s in sounds], arrivals], sort_keys=True)
     mark, missing = hashlib.sha256(asked.encode()).hexdigest()[:12], []
 
-    def part(name, nothing, read, *what):
-        patience = Patience()
+    def part(name, nothing, read, *what, minutes=None):
+        patience = Patience(minutes=minutes)
         try:
             return draft.remember("week", f"{name} {mark}", lambda: read(*what, patience, say))
         except SourceError as err:
@@ -59,8 +60,8 @@ def read_week(sounds, scenes, arrivals, today, listenbrainz, musicbrainz, wikipe
         "date": today.isoformat(),
         "arrivals": fresh,
         "listening": part("listening", unheard, read_listening, here, arrivals + fresh, listenbrainz, draft),
-        "readers": part("readers", {}, read_wikipedia, sounds, today, wikipedia, cache),
         "charts": part("charts", {}, read_charts, here, apple),
+        "readers": part("readers", {}, read_wikipedia, sounds, today, wikipedia, cache, draft, minutes=WIKIPEDIA_MINUTES),
         "missing": missing,
     }
 
@@ -167,7 +168,7 @@ def read_listening(here, arrivals, listenbrainz, draft, patience, say):
     }
 
 
-def read_wikipedia(sounds, today, wikipedia, cache, patience, say):
+def read_wikipedia(sounds, today, wikipedia, cache, draft, patience, say):
     """Readers of each sound's article: week by week for half a year, and month by month since 2019.
 
     Wikipedia began leaving out more robots on 20 June 2026, so weeks are never compared with a year earlier.
@@ -176,12 +177,18 @@ def read_wikipedia(sounds, today, wikipedia, cache, patience, say):
     start = end - timedelta(days=2 * 7 * score.WEEKS - 1)
     seen = {}
 
+    def views(page, since, step):
+        """{day: readers}. None if the question failed. Answers are kept for today, in case we have to stop halfway."""
+        ask = lambda: {day.isoformat(): n for day, n in wikipedia.readers(*page, since, end, step).items()}
+        got = patience(lambda: draft.remember("views", " ".join((step, *page)), ask))
+        return got if got is None else {date.fromisoformat(day): n for day, n in got.items()}
+
     def by_week(pages, languages):
         """Readers per week, oldest first, of one article in some of its languages. None if a question failed."""
         total = [0] * (2 * score.WEEKS)
         for page in ((language, pages[language]) for language in languages if language in pages):
             if page not in seen:
-                days = patience(lambda: wikipedia.readers(*page, start, end))
+                days = views(page, start, "daily")
                 in_week = lambda w: sum(days.get(start + timedelta(days=7 * w + d), 0) for d in range(7))
                 seen[page] = None if days is None else [in_week(w) for w in range(2 * score.WEEKS)]
             if seen[page] is None:
@@ -204,7 +211,7 @@ def read_wikipedia(sounds, today, wikipedia, cache, patience, say):
         language, title = s["wikipedia"]["language"], s["wikipedia"]["title"]
         found = pages_of(language, [title])
         pages = (found or [{}])[0] | {language: title}
-        histories = {page: patience(lambda: wikipedia.readers(*page, HISTORY, end, "monthly")) for page in pages.items()}
+        histories = {page: views(page, HISTORY, "monthly") for page in pages.items()}
         months, lately = defaultdict(int), {}
         for page, history in histories.items():
             lately[page[0]] = sum(n for day, n in (history or {}).items() if day >= start)

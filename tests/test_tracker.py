@@ -267,6 +267,18 @@ class BadLuck(unittest.TestCase):
             self.assertNotIn("open", got)
             self.assertEqual(got["closed"], whole["readers"]["closed"])
 
+    def test_wikipedia_gets_a_time_limit_and_carries_on_at_the_next_start(self):
+        sounds, scenes, whole = everything()
+        wiki, asked = Wiki(), []
+        wiki.readers = lambda *question: asked.append(question) or Wiki.readers(wiki, *question)
+        clock = mock.patch("tracker.net.time.monotonic", lambda: 60.0 * len(asked))  # a minute for each answer
+        with tempfile.TemporaryDirectory() as folder:
+            with clock:
+                first = a_week(sounds, scenes, Brainz(), wiki=wiki, folder=folder)
+            self.assertEqual((first["missing"], first["charts"]), (["readers"], whole["charts"]))
+            self.assertEqual(a_week(sounds, scenes, Brainz(), wiki=wiki, folder=folder), whole)
+        self.assertEqual(len(asked), len(set(asked)))
+
     def test_a_comparison_article_with_a_gap_is_left_out(self):
         sounds, scenes, whole = everything()
         wiki = Wiki()

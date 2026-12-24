@@ -1,6 +1,7 @@
 """One polite JSON client per site: waits its turn, retries, gives up clearly."""
 import http.client
 import json
+import math
 import os
 import random
 import threading
@@ -23,12 +24,16 @@ class SourceError(RuntimeError):
 class Patience:
     """Lets a long run survive questions that keep failing, but not a site that is down or mostly broken."""
 
-    def __init__(self, in_a_row=10, share=0.1):
-        self.in_a_row, self.share = in_a_row, share
+    def __init__(self, in_a_row=10, share=0.1, minutes=None):
+        """minutes: how long all questions together may take, for a site that may let us through only now and then."""
+        self.in_a_row, self.share, self.minutes = in_a_row, share, minutes
+        self.end = time.monotonic() + 60 * minutes if minutes is not None else math.inf
         self.asked, self.streak, self.failed = 0, 0, []
 
     def __call__(self, ask):
         """The answer, or None if this question failed and we can live without it."""
+        if time.monotonic() > self.end:
+            raise SourceError(f"it took longer than {self.minutes} minutes")
         self.asked += 1
         try:
             answer = ask()
