@@ -5,23 +5,34 @@ import unittest
 import urllib.error
 from datetime import date, timedelta
 
-from tests.world import TODAY, Brainz, World, stamp
-from tracker import report, scene, score
-from tracker.collect import Cache, collect
+from tests.world import TODAY, Apple, Brainz, Wiki, World, stamp
+from tracker import playlists, report, scene, score, weekly
 from tracker.net import Site, SourceError
-from tracker.sources import Deezer, _deezer_state, plain
+from tracker.playlists import Cache
+from tracker.sources import AppleMusic, Deezer, ListenBrainz, MusicBrainz, Wikipedia, _deezer_state, plain
+
+quiet = lambda *_: None
 
 
-def snapshot():
-    world, brainz = World(), Brainz()
+def raw_snapshot():
     with tempfile.TemporaryDirectory() as folder:
-        return collect(world.sounds, TODAY, world, brainz, brainz, Cache(folder + "/cache.json"), say=lambda *_: None)
+        return playlists.fetch(World().sounds, TODAY, World(), Cache(folder + "/cache.json"), say=quiet)
+
+
+def everything(today=TODAY):
+    """The whole run on the made-up world: playlists once, then one week."""
+    sounds, brainz = World().sounds, Brainz()
+    with tempfile.TemporaryDirectory() as folder:
+        cache = Cache(folder + "/cache.json")
+        scenes = playlists.match(playlists.measure(raw_snapshot(), sounds), sounds, brainz, cache, say=quiet)
+        week = weekly.read_week(sounds, scenes, [], today, brainz, brainz, Wiki(), Apple(), cache, say=quiet)
+    return sounds, scenes, week
 
 
 class Collecting(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.snap = snapshot()
+        cls.snap = raw_snapshot()
 
     def test_keeps_real_playlists_and_drops_party_mix_and_single_artist(self):
         for s in ("open", "closed"):
@@ -30,7 +41,6 @@ class Collecting(unittest.TestCase):
     def test_a_star_playlisted_everywhere_belongs_to_no_sound(self):
         for s in ("open", "closed"):
             self.assertNotIn(World.STAR, self.snap["sounds"][s]["own"])
-            self.assertNotIn(World.STAR, self.snap["sounds"][s]["listened"])
 
     def test_reports_known_artists_it_could_not_find(self):
         self.assertEqual(self.snap["sounds"]["open"]["anchors_missing"], ["Nobody Known"])
@@ -79,7 +89,7 @@ class Scoring(unittest.TestCase):
         self.assertIsNone(score.song_date({"released": "0000-00-00", "isrc": ""}, TODAY))
 
     def test_newcomer_share_finds_the_planted_answer(self):
-        snap = snapshot()
+        snap = raw_snapshot()
         for sound, truth in (("open", 0.5), ("closed", 0.1)):
             sample = [(i, {"track": t, "artist": a}) for i, t, a in snap["sounds"][sound]["sample"] if a != World.STAR]
             got = score.newcomer_share(sample, {int(a): d for a, d in snap["first_release"].items()}, TODAY)
@@ -120,11 +130,31 @@ class Scoring(unittest.TestCase):
         artist = {"now": self.period(357 * 20, 365, 730), "then": self.period(365 * 10, 0, 365)}
         self.assertAlmostEqual(score.plays_growth([artist] * 8, "now", "then", site)["value"], 1.0, places=2)
 
-    def test_planted_growth_is_found(self):
-        snap = snapshot()
-        for sound, truth in (("open", 2.0), ("closed", 1.0)):
-            rows = [snap["plays"]["artists"][str(a)] for a in snap["sounds"][sound]["listened"]]
-            self.assertAlmostEqual(score.plays_growth(rows, "this_year", "year", snap["plays"]["site"])["value"], truth, places=1)
+    def test_an_act_nobody_played_last_year_still_counts(self):
+        site = Brainz().all_plays()
+        level = {"now": self.period(357 * 10, 365, 730), "then": self.period(365 * 10, 0, 365)}
+        fresh = {"now": self.period(357 * 80, 365, 730), "then": None}
+        self.assertAlmostEqual(score.plays_growth([level] * 8 + [fresh], "now", "then", site)["value"], 2.0, places=2)
+
+    def test_share_of_plays_that_go_to_new_acts(self):
+        plays = lambda n: {"now": self.period(357 * n, 365, 730)}
+        acts = [("2025-01-01", plays(3))] * 10 + [("2010-01-01", plays(7))] * 10 + [(None, plays(500))]
+        got = score.newcomer_plays(acts, "now", TODAY)
+        self.assertAlmostEqual(got["value"], 0.3, places=2)
+        self.assertTrue(got["low"] < 0.3 < got["high"])
+
+    def test_one_week_in_the_news_is_not_growth(self):
+        level, news = [100] * 13, [100] * 12 + [9000]
+        self.assertAlmostEqual(score.readers_growth(news, level)["value"], 1.0)
+        self.assertEqual(score.direction(score.readers_growth(news, level)), "flat")
+        self.assertEqual(score.direction(score.readers_growth([200] * 13, level)), "up")
+        self.assertIsNone(score.readers_growth([2] * 13, [2] * 13))
+
+    def test_one_huge_playlist_cannot_speak_for_a_scene(self):
+        songs = [{"track": i, "artist": 1, "added": stamp(5 + i % 100)} for i in range(500)]
+        got = score.recent_spots([{"songs": songs}], TODAY)
+        self.assertEqual(len(got), score.PER_PLAYLIST)
+        self.assertEqual(max(score.day_of(s["added"]) for _, s in got), score.day_of(stamp(5)))
 
     def test_tempo_folds_half_time(self):
         tracks = {i: {"bpm": 56} for i in range(20)}
@@ -143,7 +173,8 @@ class Scoring(unittest.TestCase):
 class Report(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.result = report.build(snapshot(), World().sounds)
+        cls.sounds, cls.scenes, cls.week = everything()
+        cls.result = report.build(cls.scenes, cls.week, cls.sounds, cls.week["arrivals"])
         cls.rows = {r["sound"]: r for r in cls.result["sounds"]}
 
     def test_the_planted_winner_wins(self):
@@ -152,19 +183,52 @@ class Report(unittest.TestCase):
         self.assertEqual(self.rows["closed"]["room"], "hard to enter")
         self.assertNotIn(self.rows["closed"]["growth"], ("growing", "maybe growing"))
 
-    def test_new_names_are_newcomers_of_the_right_sound(self):
-        names = [p["artist"] for p in self.result["people"] if p["sound"] == "open"]
-        self.assertEqual(len(names), report.NAMES_SHOWN)
-        self.assertTrue(all(n.startswith("open new") for n in names))
+    def test_each_source_finds_the_planted_growth(self):
+        self.assertAlmostEqual(self.rows["open"]["plays"], 100, delta=3)
+        self.assertAlmostEqual(self.rows["closed"]["plays"], 0, delta=3)
+        self.assertAlmostEqual(self.rows["open"]["readers"], 122, delta=1)  # doubled while Wikipedia lost a tenth
+        self.assertAlmostEqual(self.rows["closed"]["readers"], 0, delta=1)
 
-    def test_chart_counts_home_and_leaves_the_star_out(self):
-        self.assertEqual(self.rows["open"]["charts_home"], 1)
-        self.assertEqual(self.rows["closed"]["charts_home"], 0)
-        self.assertEqual(self.rows["open"]["charts_abroad"], 0)
+    def test_an_article_written_this_year_does_not_look_like_growth(self):
+        self.assertEqual(self.week["readers"]["open"]["languages"], ["en"])
 
-    def test_tempo_and_song_age(self):
-        self.assertEqual(self.rows["open"]["bpm"], 112)
+    def test_new_names_are_newcomers_of_the_right_sound_with_a_reason(self):
+        people = [p for p in self.result["people"] if p["sound"] == "open"]
+        self.assertEqual(len(people), report.NAMES_SHOWN + 1)
+        self.assertTrue(all(p["artist"].startswith("open new") and "playlist maker" in p["why"] for p in people[:-1]))
+        self.assertEqual((people[-1]["artist"], people[-1]["why"]), ("Fresh Face", "released \u201cNew Song\u201d with open old 100"))
+
+    def test_only_true_newcomers_arrive_and_only_through_music_made_together(self):
+        self.assertEqual([(a["sound"], a["mbid"]) for a in self.week["arrivals"]], [("open", "mbid-900")])
+
+    def test_an_arrival_is_listened_to_from_then_on(self):
+        self.assertIn("mbid-900", self.week["listening"]["chosen"]["open"])
+
+    def test_charts_count_home_and_abroad_and_leave_the_star_out(self):
+        self.assertEqual((self.rows["open"]["charts_home"], self.rows["open"]["chart_countries"]), (1, "Namibia"))
+        self.assertEqual((self.rows["closed"]["charts_home"], self.rows["closed"]["charts_abroad"]), (0, 0))
+
+    def test_old_playlists_stop_deciding_and_plays_take_over(self):
+        late = dict(self.week, date="2027-11-01")
+        got = report.build(self.scenes, late, self.sounds)
+        self.assertEqual(got["room_from"], "plays")
+        self.assertTrue(all(r["adds"] is None for r in got["sounds"]))
+
+    def test_song_age_and_reading_history(self):
         self.assertEqual(self.rows["open"]["songs_under_a_year"], 100)
+        self.assertIn({"sound": "closed", "month": "2026-10", "readers": 100.0}, self.result["interest"])
+
+    def test_everything_saved_survives_json(self):
+        for part in (self.scenes, self.week, self.result):
+            json.loads(json.dumps(part))
+
+    def test_what_goes_in_the_repository_names_no_playlist_or_its_maker(self):
+        def keys(x):
+            if isinstance(x, dict):
+                return set(x).union(*map(keys, x.values()))
+            return set().union(*map(keys, x)) if isinstance(x, list) else set()
+
+        self.assertFalse({"id", "maker", "songs"} & keys([self.scenes, self.week, self.result]))
 
 
 class Answer:
@@ -215,6 +279,52 @@ class Network(unittest.TestCase):
         self.assertEqual(deezer.first_release(1, "2022-01-01"), "2010-01-01")
         deezer = Deezer(self.site([page(["2025-01-01"], True), page(["2024-05-01", "0000-00-00"], False)], _deezer_state))
         self.assertEqual(deezer.first_release(1, "2022-01-01"), "2024-05-01")
+
+    def asked(self, answers):
+        """A site that also notes down every address it was asked for."""
+        seen, queue = [], list(answers)
+
+        def opener(req):
+            seen.append(req)
+            return queue.pop(0)
+
+        return Site("https://example.test", 1000, opener=opener, sleep=lambda _: None), seen
+
+    def test_wikipedia_addresses_and_languages(self):
+        links, _ = self.asked([Answer({"entities": {"Q1": {"sitelinks": {
+            "enwiki": {"title": "Funk carioca"}, "zh_min_nanwiki": {"title": "X"}, "commonswiki": {"title": "Y"}, "enwikiquote": {"title": "Z"}}}}})])
+        views, seen = self.asked([Answer({"items": [{"timestamp": "2026120100", "views": 7}]}), Answer({"items": []})])
+        wiki = Wikipedia(views, links)
+        self.assertEqual(wiki.languages("en", "Funk carioca"), {"en": "Funk carioca", "zh-min-nan": "X"})
+        self.assertEqual(wiki.readers("pt", "Funk/ç a", date(2026, 12, 1), date(2026, 12, 2)), {date(2026, 12, 1): 7})
+        self.assertEqual(
+            seen[0].full_url,
+            "https://example.test/per-article/pt.wikipedia/all-access/user/Funk%2F%C3%A7_a/daily/2026120100/2026120200",
+        )
+        self.assertEqual(wiki.all_readers("pt", date(2026, 12, 1), date(2026, 12, 2)), {})
+
+    def test_an_article_without_links_still_counts_in_its_own_language(self):
+        links, _ = self.asked([Answer({"entities": {"-1": {"missing": ""}}})])
+        self.assertEqual(Wikipedia(links, links).languages("id", "Hipdut"), {"id": "Hipdut"})
+
+    def test_earliest_release_reads_partial_dates_and_every_page(self):
+        groups = lambda dates: Answer({"release-group-count": 3, "release-groups": [{"first-release-date": d} for d in dates]})
+        site, seen = self.asked([Answer({"name": "A"}), groups(["2025-03-02", ""]), groups(["2024"])])
+        self.assertEqual(MusicBrainz(site).artist("m", "2023-12-24"), {"name": "A", "first": "2024-01-01"})
+        self.assertIn("offset=2", seen[-1].full_url)
+
+    def test_listener_totals_are_asked_for_once_each(self):
+        site, seen = self.asked([Answer([{"artist_mbid": "a", "total_listen_count": 9, "total_user_count": 3}, {"artist_mbid": "b", "total_listen_count": None, "total_user_count": None}])])
+        self.assertEqual(ListenBrainz(site).totals(["a", "b", "a"]), {"a": [9, 3], "b": [0, 0]})
+        self.assertEqual(json.loads(seen[0].data), {"artist_mbids": ["a", "b"]})
+
+    def test_a_country_without_a_chart_is_empty(self):
+        self.assertEqual(AppleMusic(self.site([self.error(404)])).top_songs("CU"), [])
+
+    def test_credit_lines_give_every_name(self):
+        names = weekly.credited("Wisin & Yandel, Karol G feat. DJ X")
+        self.assertTrue({"wisinyandel", "wisin", "karolg", "djx"} <= names)
+        self.assertNotIn("x", names)
 
     def test_names_compare_without_accents_or_punctuation(self):
         self.assertEqual(plain("Beéle & Ovy-On"), plain("beele ovy on"))

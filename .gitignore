@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+
+# Raw playlist data from Deezer stays on the machine that fetched it
+data/raw/
+# Test runs
+data/try/

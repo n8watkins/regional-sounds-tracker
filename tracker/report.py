@@ -1,120 +1,120 @@
-"""Snapshot in, table rows out: one row per sound, and the new names worth hearing in each."""
-from collections import defaultdict
+"""Turn the playlist snapshot and one week's numbers into table rows."""
+from calendar import monthrange
 from datetime import date
 from statistics import median
 
-from . import score
+from . import countries, score
 
 NAMES_SHOWN = 8
+ADDS_LAST = 120       # days the playlist snapshot still says something about growth
+PLAYLISTS_LAST = 270  # days it still says who gets in; after that, plays are used instead
 
 
-def build(snapshot, sounds):
-    today = date.fromisoformat(snapshot["date"])
-    first = {int(a): d for a, d in snapshot["first_release"].items()}
-    tracks = {int(t): d for t, d in snapshot["tracks"].items()}
-    names, fans = snapshot["names"], snapshot["fans"]
-    now_key, before_key = score.periods_to_compare(today)
-    measured, people = {}, []
-
+def build(scenes, week, sounds, arrivals=()):
+    today, taken = date.fromisoformat(week["date"]), date.fromisoformat(scenes["date"])
+    age = (today - taken).days
+    listening = week["listening"]
+    now_key, before_key = listening["periods"]
+    measured = {}
     for s in sounds:
-        got = snapshot["sounds"].get(s["id"])
+        got = scenes["sounds"].get(s["id"])
         if not got:
             continue
-        playlists = [
-            dict(p, songs=[dict(zip(("track", "artist", "added", "rank"), x)) for x in p["songs"]]) for p in got["playlists"]
-        ]
-        spots = score.recent_spots(playlists, today)
-        sample = [(i, {"track": t, "artist": a}) for i, t, a in got["sample"]]
-        enough = len(playlists) >= score.MIN_PLAYLISTS and len(sample) >= 50
-        listened = [snapshot["plays"]["artists"][str(a)] for a in got["listened"] if str(a) in snapshot["plays"]["artists"]]
-        site = snapshot["plays"]["site"]
+        first = {a["mbid"]: a["first"] for a in got["artists"] if a.get("mbid")}
+        first.update({a["mbid"]: a["first"] for a in arrivals if a["sound"] == s["id"]})
+        tracked = {m: listening["plays"][m] for m in listening["chosen"].get(s["id"], []) if m in listening["plays"]}
+        read = week["readers"].get(s["id"])
         measured[s["id"]] = {
-            "playlists": len(playlists),
-            "people": len({p["maker"] for p in playlists}),
-            "new": score.newcomer_share(sample, first, today) if enough else None,
-            "top": score.top_share(spots) if enough else None,
-            "age": score.song_age(sample, tracks, today) if enough else None,
-            "tempo": score.tempo(sample, tracks, *s["tempo"]) if enough else None,
-            "adds": score.playlist_adds(playlists, today),
-            "plays": score.plays_growth(listened, now_key, before_key, site),
-            "lately": score.plays_growth(listened, "month", now_key, site) if now_key != "month" else None,
-            "charts": _charts(snapshot["charts"], set(got["own"]), s["home_names"]),
+            "plays": score.plays_growth(list(tracked.values()), now_key, before_key, listening["site"]),
+            "readers": score.readers_growth(read["now"], read["expected"]) if read else None,
+            "adds": got["adds"] if age <= ADDS_LAST else None,
+            "new": got["new"],
+            "new_plays": score.newcomer_plays([(first.get(m), p) for m, p in tracked.items()], now_key, today),
         }
-        people += _new_names(s["id"], playlists, spots, got, first, names, fans, today)
-
-    # Playlists lose old songs over time, which makes every sound look busier now than before.
-    # Comparing each sound with all of them together takes that shared effect out.
-    everyone = score.ratio_with_range([p for m in measured.values() for p in m["adds"]])
-    typical_new = median([m["new"]["value"] for m in measured.values() if m["new"]] or [0])
+    basis = "new" if age <= PLAYLISTS_LAST else "new_plays"
+    typical = median([m[basis]["value"] for m in measured.values() if m[basis]] or [0])
 
     rows = []
     for s in sounds:
-        m = measured.get(s["id"])
-        if not m:
+        if s["id"] not in measured:
             continue
-        adds = score.ratio_with_range(m["adds"])
-        if adds and everyone:
-            adds = {k: (v if k == "n" else v / everyone["value"]) for k, v in adds.items()}
-        else:
-            adds = None
-        signals = [score.direction(m["plays"]), score.direction(adds)]
+        m, got = measured[s["id"]], scenes["sounds"][s["id"]]
+        abroad, home = _charts(week["charts"], s)
         row = {
             "sound": s["id"],
             "name": s["name"],
-            "home": ", ".join(s["home_names"]),
-            "growth": score.growth_verdict(signals),
-            "room": score.room_verdict(m["new"], typical_new),
-            "playlists": m["playlists"],
-            "people": m["people"],
-            "charts_home": m["charts"]["home"],
-            "charts_abroad": len(m["charts"]["abroad"]),
-            "chart_countries": ", ".join(m["charts"]["abroad"]),
+            "home": ", ".join(map(countries.name, s["home"])),
+            "about": s["about"],
+            "origin": s["origin"],
+            "tempo_low": s["tempo"][0],
+            "tempo_high": s["tempo"][1],
+            "growth": score.growth_verdict([score.direction(m[k]) for k in ("plays", "readers", "adds")]),
+            "room": score.room_verdict(m[basis], typical),
+            "playlists": got["playlists"],
+            "people": got["people"],
+            "charts_home": home,
+            "charts_abroad": len(abroad),
+            "chart_countries": ", ".join(abroad),
         }
-        _spread(row, "new", m["new"], percent=True)
-        _spread(row, "top5", m["top"], percent=True)
-        _spread(row, "plays", m["plays"], change=True)
-        _spread(row, "lately", m["lately"], change=True)
-        _spread(row, "adds", adds, change=True)
-        row["top5_names"] = ", ".join(names.get(str(a), "?") for a in (m["top"] or {}).get("leaders", []))
-        row["song_months"] = m["age"] and round(m["age"]["median_months"])
-        row["songs_under_a_year"] = m["age"] and round(100 * m["age"]["under_a_year"])
-        row["bpm"] = m["tempo"] and round(m["tempo"]["middle"])
-        row["bpm_low"] = m["tempo"] and round(m["tempo"]["low"])
-        row["bpm_high"] = m["tempo"] and round(m["tempo"]["high"])
+        for key in ("plays", "readers", "adds"):
+            _spread(row, key, m[key], lambda v: round(100 * (v - 1)))
+        for key, value in (("new", m["new"]), ("top5", got["top"]), ("new_plays", m["new_plays"])):
+            _spread(row, key, value, lambda v: round(100 * v))
+        row["top5_names"] = ", ".join((got["top"] or {}).get("leaders", []))
+        row["song_months"] = got["age"] and round(got["age"]["median_months"])
+        row["songs_under_a_year"] = got["age"] and round(100 * got["age"]["under_a_year"])
         rows.append(row)
-    return {"date": snapshot["date"], "typical_new": round(100 * typical_new), "sounds": rows, "people": people}
+    return {
+        "date": week["date"],
+        "playlists_date": scenes["date"],
+        "room_from": "playlists" if basis == "new" else "plays",
+        "typical_new": round(100 * typical),
+        "sounds": rows,
+        "people": [p for s in sounds if s["id"] in measured for p in _new_names(s["id"], scenes, arrivals, today)],
+        "interest": [
+            {"sound": sound, "month": month, "readers": round(n / monthrange(int(month[:4]), int(month[5:]))[1], 1)}
+            for sound, read in week["readers"].items()
+            for month, n in read["months"].items()
+        ],
+    }
 
 
-def _spread(row, key, m, percent=False, change=False):
-    """Write value, low, high and n. percent: 0.31 becomes 31. change: a ratio of 1.2 becomes +20."""
-    turn = (lambda v: round(100 * v)) if percent else (lambda v: round(100 * (v - 1)))
+def _spread(row, key, m, turn):
     for part in ("value", "low", "high"):
         row[key if part == "value" else f"{key}_{part}"] = turn(m[part]) if m else None
     row[f"{key}_n"] = m["n"] if m else None
 
 
-def _charts(charts, own, home_names):
-    counts = {country: sum(x["artist"] in own for x in songs) for country, songs in charts.items()}
-    home = [counts[c] for c in home_names if c in counts]
-    abroad = sorted((c for c, n in counts.items() if n and c not in home_names), key=lambda c: (-counts[c], c))
-    return {"home": max(home) if home else None, "abroad": abroad}
+def _charts(charts, sound):
+    """Countries abroad with a song in the top 100, most songs first, and the number of songs at home."""
+    count = {country: len({(song, place) for sid, _, song, place in hits if sid == sound["id"]}) for country, hits in charts.items()}
+    home = [count[c] for c in sound["home"] if c in count]
+    abroad = sorted((c for c, n in count.items() if n and c not in sound["home"]), key=lambda c: (-count[c], c))
+    return [countries.name(c) for c in abroad], sum(home) if home else None
 
 
-def _new_names(sound, playlists, spots, got, first, names, fans, today):
-    """Newcomers of this scene, by how many different people added them lately."""
-    own, added = set(got["own"]), defaultdict(set)
-    for i, song in spots:
-        added[song["artist"]].add(playlists[i]["maker"])
-    fresh = [a for a in got["named"] if a in own and score.is_newcomer(first.get(a), today)]
-    fresh.sort(key=lambda a: (-len(added[a]), fans.get(str(a), 0)))
-    return [
+def _new_names(sound, scenes, arrivals, today):
+    """Newcomers of a sound, and why each is listed: people adding them, or a release with someone known."""
+    added = [a for a in scenes["sounds"][sound]["artists"] if a["lately"] and score.is_newcomer(a["first"], today)]
+    added.sort(key=lambda a: (-a["lately"], -a["playlisters"], a["name"]))
+    came = sorted((a for a in arrivals if a["sound"] == sound), key=lambda a: a["date"], reverse=True)
+    shown = [
         {
             "sound": sound,
-            "artist": names.get(str(a), "?"),
-            "first_release": first[a][:7],
-            "added_by": len(added[a]),
-            "fans": fans.get(str(a)),
-            "link": f"https://www.deezer.com/artist/{a}",
+            "artist": a["name"],
+            "first_release": a["first"][:7],
+            "why": f"added by {a['lately']} playlist makers" if a["lately"] > 1 else "added by 1 playlist maker",
+            "link": f"https://www.deezer.com/artist/{a['deezer']}",
         }
-        for a in fresh[:NAMES_SHOWN]
+        for a in added[:NAMES_SHOWN]
+    ]
+    return shown + [
+        {
+            "sound": sound,
+            "artist": a["name"],
+            "first_release": a["first"][:7],
+            "why": f"released \u201c{a['title']}\u201d with {a['with']}",
+            "link": f"https://listenbrainz.org/artist/{a['mbid']}/",
+        }
+        for a in came[:NAMES_SHOWN]
     ]

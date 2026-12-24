@@ -49,7 +49,8 @@ class World:
             self.artists[7000 + i] = {"name": f"other {i}", "fans": 50, "first": "2010-01-01"}
         self.sounds = [
             {"id": s, "queries": [s], "anchors": [f"{s} old {plan[s][0] + i}" for i in range(12)] + ["Nobody Known"],
-             "home": ["ZA"], "home_names": ["South Africa"], "name": s, "tempo": [108, 116], "musicbrainz_tag": s, "not_words": []}
+             "home": ["ZA"], "name": s, "tempo": [108, 116], "musicbrainz_tag": s, "not_words": [], "about": s, "origin": s,
+             "wikipedia": {"language": "en", "title": s}}
             for s in plan
         ]
 
@@ -75,31 +76,39 @@ class World:
     def track(self, tid):
         return {"title": "song", "released": "2026-06-01", "isrc": "ZAABC2600001", "bpm": 56, "secs": 200}
 
-    def fans(self, artist):
-        return {"name": self.artists[artist]["name"], "fans": self.artists[artist]["fans"]}
-
     def first_release(self, artist, cutoff):
         return self.artists[artist]["first"]
-
-    def country_charts(self):
-        return {"South Africa": 1}
 
 
 class Brainz:
     """Stands in for MusicBrainz and ListenBrainz: "open" artists doubled their plays, "closed" stayed level."""
 
+    NEWS = {"mbid-900": {"name": "Fresh Face", "first": "2026-02-01"}, "mbid-901": {"name": "Old Hand", "first": "2009-01-01"}}
+
     def ids_from_deezer(self, ids):
-        return {a: f"mbid-{a}" for a in ids if a != World.STAR}
+        return {a: f"mbid-{a}" for a in ids}
 
     def id_from_name(self, name, countries, tag):
         return None
 
-    def listeners(self, mbids):
-        return {m: 500 for m in mbids}
+    def artist(self, mbid, cutoff):
+        return self.NEWS[mbid]
+
+    def new_releases(self, until, days):
+        song = lambda artists, kind="Single": {"title": "New Song", "credit": "", "artists": artists, "date": "2026-12-01", "kind": kind}
+        return [
+            song(["mbid-100", "mbid-900"]),
+            song(["mbid-100", "mbid-901"]),                  # not new to music
+            song(["mbid-200", "mbid-900"], "Compilation"),   # shares a disc, did not make music together
+            song(["mbid-900"]),                              # nobody we know
+        ]
+
+    def totals(self, mbids):
+        return {m: [5000, 500] for m in mbids}
 
     def artist_plays(self, mbid, period):
         artist = int(mbid.split("-")[1])
-        start, end = {"month": (365 + 304, 365 + 334), "this_year": (365, 730), "year": (0, 365)}[period]
+        start, end = {"this_year": (365, 730), "year": (0, 365)}[period]
         days = min(end, 365 + 357) - start
         daily = 4 if (artist < 200 and period != "year") else 2
         return {"plays": daily * days + 90, "from": start * 86400, "to": end * 86400, "updated": (365 + 357) * 86400, "biggest_fan": 90}
@@ -108,3 +117,35 @@ class Brainz:
         """1000 plays a day, every day, up to the last update."""
         edges = [round(i * 365 / 12) for i in range(25)]
         return [[a * 86400, b * 86400, 1000 * max(0, min(b, 365 + 357) - a)] for a, b in zip(edges, edges[1:])]
+
+
+class Wiki:
+    """Wikipedia lost a tenth of its readers. "open" doubled anyway, "closed" shrank along with everything else.
+    The Portuguese article about "open" was only written this year."""
+
+    TURN = date(2026, 6, 1)
+
+    def languages(self, language, title):
+        return {"en": title, "pt": title} if title == "open" else {"en": title}
+
+    def readers(self, language, title, start, end, step="daily"):
+        if step == "monthly":
+            return {date(2026, 10, 1): 3100, date(2026, 11, 1): 3000}
+        level = {"open": (100, 200), "closed": (100, 90)}[title]
+        return {d: level[d > self.TURN] for d in self._days(start, end) if language == "en" or d > self.TURN}
+
+    def all_readers(self, language, start, end):
+        return {d: 900 if d > self.TURN else 1000 for d in self._days(start, end)}
+
+    def _days(self, start, end):
+        return [start + timedelta(days=i) for i in range((end - start).days + 1)]
+
+
+class Apple:
+    def top_songs(self, country):
+        song = lambda artist: {"title": "Hit", "artist": artist, "released": "2026-06-01"}
+        return {
+            "ZA": [song("open old 100 & Global Star"), song("Someone Else")],
+            "NA": [song("Global Star feat. open old 101"), song("open old 100")],
+            "US": [song("Global Star")],
+        }.get(country, [])

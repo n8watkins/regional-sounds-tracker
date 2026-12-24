@@ -13,7 +13,10 @@ NEWCOMER_YEARS = 3    # first release at most this long ago
 RECENT_DAYS = 180     # "recent" playlist adds
 KEEPER_DAYS = 455     # a playlist that still holds songs this old does not throw old songs away
 MIN_PLAYLISTS = 8     # fewer than this and we say so instead of scoring
+PER_PLAYLIST = 40     # newest adds counted per playlist, so one huge playlist cannot speak for a scene
 MIN_PLAYS = 300       # fewest plays in the shorter period before we compare periods
+WEEKS = 13            # weeks of Wikipedia reading compared with the same weeks a year earlier
+MIN_READERS = 300     # fewest article views in those weeks before we compare them
 
 
 def years_before(day, years):
@@ -57,9 +60,13 @@ def is_newcomer(first_release, today):
 
 
 def recent_spots(playlists, today):
-    """[(playlist index, song)] for songs added in the last RECENT_DAYS."""
+    """[(playlist index, song)]: each playlist's newest songs, as long as they went in within RECENT_DAYS."""
     since = today - timedelta(days=RECENT_DAYS)
-    return [(i, s) for i, p in enumerate(playlists) for s in p["songs"] if s["added"] and day_of(s["added"]) >= since]
+    out = []
+    for i, p in enumerate(playlists):
+        fresh = [s for s in p["songs"] if s["added"] and day_of(s["added"]) >= since]
+        out += [(i, s) for s in sorted(fresh, key=lambda s: (-s["added"], s["track"]))[:PER_PLAYLIST]]
+    return out
 
 
 def share_with_range(groups, rounds=1000, seed=7):
@@ -178,34 +185,32 @@ def ratio_with_range(pairs, scale=275 / 90, rounds=1000, seed=11):
 
 def periods_to_compare(today):
     """This year against last year, once this year is long enough to mean something."""
-    return ("this_year", "year") if today.month >= 4 else ("month", "year")
+    return ("this_year", "year") if today.month >= 4 else ("quarter", "year")
 
 
 def plays_growth(artists, now_key, before_key, site_rows, rounds=1000, seed=13):
     """Daily plays now against before, divided by the same change across all of ListenBrainz.
 
-    artists: [{now_key: {"plays", "from", "to", "updated", "biggest_fan"}, before_key: {...}}].
+    artists: [{now_key: {"plays", "from", "to", "updated", "biggest_fan"} or None, before_key: ...}].
+    None means nobody played them then, which counts as zero: new acts and fading ones both belong in the sum.
     site_rows: [[from, to, plays]], everyone's plays month by month.
     Each artist's single biggest fan is taken out of both periods, so one devoted listener cannot make a
     trend. The range comes from redrawing artists, so one hit does not pass for a whole scene growing.
     """
-    rows, spans = [], None
-    for a in artists:
-        n, b = a.get(now_key), a.get(before_key)
-        if n and b:
-            rows.append((_rate(n), _rate(b), n["plays"] - n["biggest_fan"], b["plays"] - b["biggest_fan"]))
-            spans = (n, b)
-    if len(rows) < 5 or min(sum(r[2] for r in rows), sum(r[3] for r in rows)) < MIN_PLAYS:
+    now, before = ([a.get(key) for a in artists] for key in (now_key, before_key))
+    if not any(now) or not any(before):
         return None
-    site_now, site_before = (_site_rate(site_rows, span) for span in spans)
-    if not site_now or not site_before:
+    site_now, site_before = (_site_rate(site_rows, next(p for p in side if p)) for side in (now, before))
+    counted = [sum(p["plays"] - p["biggest_fan"] for p in side if p) for side in (now, before)]
+    rows = [(_rate(n), _rate(b)) for n, b in zip(now, before) if n or b]
+    if len(rows) < 5 or min(counted) < MIN_PLAYS or not site_now or not site_before:
         return None
     baseline = site_now / site_before
     rng = random.Random(seed)
 
     def ratio(pick):
-        before = sum(r[1] for r in pick)
-        return sum(r[0] for r in pick) / before / baseline if before else None
+        total = sum(b for _, b in pick)
+        return sum(n for n, _ in pick) / total / baseline if total else None
 
     draws = sorted(x for x in (ratio([rows[rng.randrange(len(rows))] for _ in rows]) for _ in range(rounds)) if x is not None)
     return {
@@ -213,7 +218,43 @@ def plays_growth(artists, now_key, before_key, site_rows, rounds=1000, seed=13):
         "low": draws[int(0.05 * len(draws))],
         "high": draws[int(0.95 * len(draws)) - 1],
         "n": len(rows),
-        "plays": sum(r[2] for r in rows),
+        "plays": counted[0],
+    }
+
+
+def newcomer_plays(artists, key, today, rounds=1000, seed=19):
+    """Share of a sound's plays that go to artists whose first release is under three years old.
+
+    artists: [(first release, {key: period or None})]. Same idea as newcomer_share, but measured by what
+    people listen to instead of what they put in playlists, and it can be repeated every week.
+    """
+    rows = [(is_newcomer(first, today), _rate(periods.get(key))) for first, periods in artists if first and periods.get(key)]
+    if len(rows) < 10 or not sum(r for _, r in rows):
+        return None
+    share = lambda pick: sum(r for new, r in pick if new) / (sum(r for _, r in pick) or 1)
+    rng = random.Random(seed)
+    draws = sorted(share([rows[rng.randrange(len(rows))] for _ in rows]) for _ in range(rounds))
+    return {"value": share(rows), "low": draws[int(0.05 * rounds)], "high": draws[int(0.95 * rounds) - 1], "n": len(rows)}
+
+
+def readers_growth(now, expected, rounds=1000, seed=17):
+    """A typical week of article readers this quarter against the same weeks last year.
+
+    expected: last year's weeks, already adjusted for Wikipedia as a whole gaining or losing readers.
+    The middle week is used, not the sum, so one week in the news does not pass for growth.
+    """
+    if min(sum(now), sum(expected)) < MIN_READERS or not median(expected):
+        return None
+    pairs, rng, draws = list(zip(now, expected)), random.Random(seed), []
+    for _ in range(rounds):
+        pick = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        draws.append((median(a for a, _ in pick) + 0.5) / (median(b for _, b in pick) + 0.5))
+    draws.sort()
+    return {
+        "value": median(now) / median(expected),
+        "low": draws[int(0.05 * rounds)],
+        "high": draws[int(0.95 * rounds) - 1],
+        "n": sum(now),
     }
 
 
@@ -223,6 +264,8 @@ def _end(period):
 
 
 def _rate(period):
+    if not period:
+        return 0.0
     return (period["plays"] - period["biggest_fan"]) / max(1.0, (_end(period) - period["from"]) / 86400)
 
 
