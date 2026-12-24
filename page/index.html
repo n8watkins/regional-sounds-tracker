@@ -1,12 +1,14 @@
 <meta name="dash-one-writer">
 <meta name="dash-form" content="freeform">
 <style>
+.rs-wrap { container-type: inline-size; }
 .rs { color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
 .rs h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(28px, 4.6vw, 42px); line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 var(--cds-gap-md); max-width: 18ch; text-wrap: balance; }
 .rs h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.3; margin: 0 0 var(--cds-gap-xs); }
 .rs h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
 .rs p { margin: 0; max-width: 68ch; text-wrap: pretty; }
 .rs-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; }
+.rs-lead + .rs-lead { margin-top: 6px; }
 .rs-lead b { font-weight: var(--cds-font-weight-medium); }
 .rs-quiet { color: var(--color-fg-muted); }
 .rs-small { font-size: var(--cds-font-size-caption); }
@@ -14,27 +16,32 @@
 .rs-explore { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px 32px; align-items: start; }
 .rs-explore > * { min-width: 0; }
 .rs-explore > #map { position: sticky; top: 16px; }
-.rs-map { position: relative; min-height: 440px; margin-top: var(--cds-gap-md); }
-.rs-map svg { display: block; overflow: visible; }
-.rs-map text { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
-.rs-map .corner { fill: var(--color-fg-muted); }
+.rs-map { position: relative; min-height: 440px; margin: var(--cds-gap-md) 0 6px; }
+.rs-map svg, .rs-history svg { display: block; overflow: visible; }
+.rs-map text, .rs-history text { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.rs-map .row { fill: var(--color-fg-muted); }
 .rs-map .name { fill: var(--color-fg); paint-order: stroke; stroke: var(--color-bg); stroke-width: 4px; stroke-linejoin: round; }
+.rs-map .picked { font-weight: var(--cds-font-weight-medium); }
 .rs-map .hit { cursor: pointer; }
 .rs-tip { position: absolute; pointer-events: none; max-width: 240px; padding: 8px 10px; border-radius: var(--cds-radius); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); font-size: var(--cds-font-size-caption); line-height: 1.4; }
 .rs-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
 .rs-panel > * + * { margin-top: var(--cds-gap-lg); }
 .rs-panel .dash-select { width: 100%; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
-.rs-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-gap-md); margin-bottom: 0; margin-inline: 0; }
-.rs-facts dt { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
-.rs-facts dd { margin: 0; font-weight: var(--cds-font-weight-medium); }
+.rs-facts { margin: 0; }
+.rs-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding: 7px 0; border-top: 1px solid var(--color-border-line); }
+.rs-facts > div:first-child { border-top: 0; }
+.rs-facts dt { color: var(--color-fg-muted); }
+.rs-facts dd { margin: 0; font-weight: var(--cds-font-weight-medium); text-align: right; font-variant-numeric: tabular-nums; }
+.rs-facts dd .rs-range { font-weight: 400; }
+.rs-history { position: relative; min-height: 120px; margin-top: 8px; }
 .rs-names, .rs-reports { list-style: none; margin: 0; padding: 0; }
-.rs-names li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--color-border-line); }
+.rs-names li, .rs-reports li { padding: 7px 0; border-top: 1px solid var(--color-border-line); }
 .rs-names li:first-child, .rs-reports li:first-child { border-top: 0; }
-.rs-reports li { padding: 8px 0; border-top: 1px solid var(--color-border-line); }
+.rs-names .rs-small { display: block; }
 .rs a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-fg-muted); overflow-wrap: anywhere; }
 .rs a:hover { text-decoration-color: currentColor; }
 .rs-scroll { overflow-x: auto; margin-top: var(--cds-gap-md); }
-.rs-table { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+.rs-table { border-collapse: collapse; width: 100%; min-width: 960px; font-variant-numeric: tabular-nums; }
 .rs-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); vertical-align: bottom; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--color-border-line); }
 .rs-table td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
 .rs-range { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
@@ -44,47 +51,64 @@
 .rs-pick:focus-visible, .rs summary:focus-visible, .rs a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
 .rs details { margin-top: 40px; border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
 .rs summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
-.rs details p, .rs details ul { margin-top: var(--cds-gap-md); max-width: 68ch; }
-@container (max-width: 760px) { .rs-explore { grid-template-columns: minmax(0, 1fr); } .rs-explore > #map { position: static; } .rs-map { min-height: 380px; } }
-.rs-wrap { container-type: inline-size; }
+.rs details h3 { margin-top: var(--cds-gap-lg); }
+.rs details ul { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+.rs details li + li { margin-top: 4px; }
+.rs details p + ul { margin-top: 6px; }
+@container (max-width: 760px) { .rs-explore { grid-template-columns: minmax(0, 1fr); } .rs-explore > #map { position: static; } }
 </style>
 
 <div class="rs-wrap"><div class="rs">
   <header>
     <h1 id="top">Regional sounds, and where there is room</h1>
-    <p class="rs-lead" id="lead-some">Looks to be growing, and still lets new names in: <b data-draw="winners" data-source="sounds">—</b>.</p>
+    <p class="rs-lead" id="lead-some">Looks to be growing, and new names get in more easily than usual: <b data-draw="winners" data-source="sounds">—</b>.</p>
     <p class="rs-lead" id="lead-none" hidden>Right now no sound looks to be both growing and easier than usual for new names to get into.</p>
-    <p class="rs-lead" id="lead-crowded">Also up, but harder to break into: <b data-draw="crowded" data-source="sounds">—</b>.</p>
+    <p class="rs-lead" id="lead-crowded" hidden>Also up, but harder to break into: <b data-draw="crowded" data-source="sounds">—</b>.</p>
     <p class="rs-quiet" style="margin-top:8px"><span data-draw="count" data-source="summary">—</span> sounds compared, from data collected on <span data-draw="asof" data-source="summary">—</span>.</p>
   </header>
 
   <section class="rs-explore">
     <div id="map">
-      <h2>Up means more listening, right means more new names</h2>
-      <p class="rs-quiet rs-small">Filled dots: the change in listening is clear. Hollow: it could be chance. Pick a dot to look closer.</p>
+      <h2>Higher up is growing, further right is easier to get into</h2>
+      <p class="rs-quiet rs-small">Each dot is a sound. Pick one to look closer.</p>
       <div class="rs-map" data-draw="map" data-source="sounds"></div>
-      <p class="rs-quiet rs-small">Up: listening against last year, compared with music overall. Across: share of recent playlist spots held by artists whose first release came in the last three years.</p>
-      <p class="rs-quiet rs-small" id="unplaced" style="margin-top:6px">Too little listening data to place: <span data-draw="unplaced" data-source="sounds">—</span>.</p>
+      <p class="rs-quiet rs-small">Across: the share of recent playlist spots held by artists whose first release came in the last three years. The dashed line is the middle of all these sounds.</p>
+      <p class="rs-quiet rs-small" id="unplaced" style="margin-top:6px" hidden>Too few playlists to place: <span data-draw="unplaced" data-source="sounds">—</span>.</p>
     </div>
 
     <div class="rs-panel" id="closer">
       <select class="dash-select" data-draw="pick" data-source="sounds" aria-label="Sound to look at"></select>
       <div>
         <p data-draw="about" data-source="sounds">—</p>
-        <p class="rs-quiet rs-small" style="margin-top:6px"><span data-draw="origin" data-source="sounds">—</span></p>
+        <p class="rs-quiet rs-small" style="margin-top:6px"><span data-draw="origin" data-source="sounds">—</span> <span data-draw="tempo" data-source="sounds">—</span></p>
       </div>
-      <dl class="rs-facts">
-        <div><dt>Listening, against last year</dt><dd data-draw="f-plays" data-source="sounds" data-field="plays">—</dd></div>
-        <div><dt>Recent spots held by new names</dt><dd data-draw="f-new" data-source="sounds" data-field="new">—</dd></div>
-        <div><dt>Held by the top five acts</dt><dd data-draw="f-top5" data-source="sounds" data-field="top5">—</dd></div>
-        <div><dt>Tempo</dt><dd data-draw="f-bpm" data-source="sounds">—</dd></div>
-      </dl>
-      <div>
-        <h3>New names getting playlisted</h3>
+      <div id="growth">
+        <h3>Is it growing? <span data-draw="growth" data-source="sounds" data-field="growth">—</span></h3>
+        <dl class="rs-facts">
+          <div><dt>Plays, latest year against the one before</dt><dd data-draw="f-plays" data-source="sounds">—</dd></div>
+          <div><dt>People reading about it, last three months against the three before</dt><dd data-draw="f-readers" data-source="sounds">—</dd></div>
+          <div><dt>Songs added to playlists, last three months against the nine before</dt><dd data-draw="f-adds" data-source="sounds">—</dd></div>
+        </dl>
+      </div>
+      <div id="room">
+        <h3>Do new names get in? <span data-draw="room" data-source="sounds" data-field="room">—</span></h3>
+        <dl class="rs-facts">
+          <div><dt>Recent playlist spots held by new names</dt><dd data-draw="f-new" data-source="sounds">—</dd></div>
+          <div><dt>Held by the five biggest acts</dt><dd data-draw="f-top5" data-source="sounds">—</dd></div>
+          <div><dt>Typical age of the songs being added</dt><dd data-draw="f-age" data-source="sounds">—</dd></div>
+        </dl>
+        <p class="rs-quiet rs-small" id="leaders" style="margin-top:4px">Biggest acts: <span data-draw="leaders" data-source="sounds">—</span>.</p>
+      </div>
+      <div id="history">
+        <h3>People reading its Wikipedia article, per day</h3>
+        <div class="rs-history" data-draw="history" data-source="interest"></div>
+        <p class="rs-quiet rs-small" style="margin-top:4px">Wikipedia has left out more robots since June 2026, so a small drop there may not be real.</p>
+      </div>
+      <div id="names">
+        <h3>New names to listen to</h3>
         <ol class="rs-names" data-draw="names" data-source="people"></ol>
-        <p class="rs-quiet rs-small" id="no-names" hidden>None stood out in this sample.</p>
       </div>
-      <div>
+      <div id="reports">
         <h3>What has been reported</h3>
         <ul class="rs-reports" data-draw="reports" data-source="reports"></ul>
       </div>
@@ -93,18 +117,20 @@
 
   <section id="all">
     <h2>Every sound, side by side</h2>
-    <p class="rs-quiet rs-small">In grey: the range the true figure probably falls in.</p>
+    <p class="rs-quiet rs-small">In grey: the range the true figure probably falls in. If a range runs from minus to plus, the change could be chance.</p>
     <div class="rs-scroll">
       <table class="rs-table" data-source="sounds" data-row-key="name">
         <thead><tr>
           <th data-field="name">Sound</th>
           <th data-field="growth">Growing?</th>
-          <th data-field="plays">Listening, against last year</th>
+          <th data-field="plays">Plays, year on year</th>
+          <th data-field="readers">Readers, last three months</th>
+          <th data-field="adds">Playlist adds, last three months</th>
           <th data-field="room">New names get in?</th>
           <th data-field="new">Spots held by new names</th>
-          <th data-field="top5">Spots held by top five</th>
+          <th data-field="top5">Held by the five biggest</th>
           <th data-field="song_months">Typical song age</th>
-          <th data-field="charts_abroad">Charts abroad</th>
+          <th data-field="charts_abroad">Countries charting abroad</th>
         </tr></thead>
         <tbody data-draw="rows"></tbody>
       </table>
@@ -113,7 +139,24 @@
 
   <details id="how">
     <summary>How this is measured, and what it misses</summary>
-    <p>METHOD TEXT</p>
+    <h3>Is it growing?</h3>
+    <p>Three separate signs are read. A sign counts as up or down only when its whole range is on one side of zero. Two signs up is “growing”, one is “maybe growing”.</p>
+    <ul>
+      <li>Plays: ListenBrainz, a free service where people log what they listen to. Up to 40 artists of each sound, the latest year against the one before, after taking out the growth of ListenBrainz itself.</li>
+      <li>Readers: people opening the Wikipedia article about the sound, in the last 13 weeks against the 13 before. The change has to beat what 40 other articles about music styles went through in the same weeks. Some sounds have no article.</li>
+      <li>Playlist adds: songs people put in their Deezer playlists in the last 90 days against the nine months before, compared with the other sounds here.</li>
+    </ul>
+    <h3>Do new names get in?</h3>
+    <p>“Open” means new names hold clearly more of the recent playlist spots than in the middle one of these sounds, “hard to enter” means clearly fewer. A new name is an artist whose first release came out in the last three years.</p>
+    <p style="margin-top:8px">The playlists are public ones on Deezer that hold at least two known artists of a sound and are mostly filled with its artists. They were read on <span data-draw="taken" data-source="summary">—</span>. Deezer closes its data to outside tools in January 2027, so this part cannot be repeated after that.</p>
+    <h3>What it misses</h3>
+    <ul>
+      <li>TikTok, YouTube, Spotify and SoundCloud, where many of these sounds start. None of them offers numbers this tracker may use for free.</li>
+      <li>Places where few people use these sites. Deezer is small in Nigeria, Tanzania, India, Indonesia and the Philippines, and ListenBrainz is small everywhere. A quiet result there may only mean the sound cannot be seen from here.</li>
+      <li>Chance. With this many sounds, a few will look like they are growing when they are not. Take “maybe growing” as a reason to listen, not as proof.</li>
+      <li>Who is really new. An older artist under another name, or music made by AI, looks the same as a newcomer in this data.</li>
+      <li>The reports were checked through web searches, not by reading every article in full. Open the link before you rely on one.</li>
+    </ul>
   </details>
 </div></div>
 
@@ -122,31 +165,38 @@ const $all = (sel) => document.querySelectorAll('#dash-root ' + sel);
 const rowsOf = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
 const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+const share = (v) => v + '%';
 const isUp = (r) => r.growth === 'growing' || r.growth === 'maybe growing';
 const isWinner = (r) => isUp(r) && r.room === 'open';
 const isCrowded = (r) => isUp(r) && r.room === 'hard to enter';
-const clear = (r) => num(r.plays_low) > 0 || num(r.plays_high) < 0;
+const ORDER = ['growing', 'maybe growing', 'mixed', 'steady', 'maybe cooling', 'cooling', 'not enough data'];
+const ranked = (rows) => rows.slice().sort((a, b) => ORDER.indexOf(a.growth) - ORDER.indexOf(b.growth) || (num(b.new) ?? -1) - (num(a.new) ?? -1));
 const chosen = () => {
-  const rows = rowsOf('sounds') || [];
-  const want = dash.params().sound;
-  return rows.find((r) => r.sound === want) || rows.find(isWinner) || rows[0] || null;
+  const rows = rowsOf('sounds') || [], want = dash.params().sound;
+  return rows.find((r) => r.sound === want) || ranked(rows).find(isWinner) || ranked(rows)[0] || null;
 };
 const pick = (id) => dash.setParams({ sound: id });
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const mark = (n, source, field, where) => { n.dataset.source = source; n.dataset.field = field; if (where) n.dataset.where = where; return n; };
 const link = (href, text) => { const ok = /^https?:\/\//.test(href || ''); const a = el(ok ? 'a' : 'span', '', text); if (ok) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; } return a; };
 const listed = (nodes) => nodes.flatMap((n, i) => (i === 0 ? [n] : [document.createTextNode(i === nodes.length - 1 ? ' and ' : ', '), n]));
+const hide = (sel, off) => $all(sel).forEach((n) => { n.hidden = off; });
+const songAge = (r) => { const m = num(r.song_months); return m === null ? 'too little data' : m < 24 ? `${m} months` : `${Math.round(m / 12)} years`; };
+const month = (text) => d3.utcFormat('%b %Y')(new Date(text + '-01T00:00:00Z'));
 
 dash.onData(() => {
   const rows = rowsOf('sounds');
   if (!rows) return;
-  const some = rows.some(isWinner);
-  $all('#lead-some').forEach((n) => { n.hidden = !some; });
-  $all('#lead-none').forEach((n) => { n.hidden = some; });
-  $all('#lead-crowded').forEach((n) => { n.hidden = !rows.some(isCrowded); });
-  $all('#unplaced').forEach((n) => { n.hidden = rows.every((r) => num(r.plays) !== null && num(r.new) !== null); });
-  const s = chosen(), people = rowsOf('people');
-  if (s && people) $all('#no-names').forEach((n) => { n.hidden = people.some((p) => p.sound === s.sound); });
+  hide('#lead-some', !rows.some(isWinner));
+  hide('#lead-none', rows.some(isWinner));
+  hide('#lead-crowded', !rows.some(isCrowded));
+  hide('#unplaced', rows.every((r) => num(r.new) !== null));
+  const s = chosen();
+  for (const [part, source] of [['#names', 'people'], ['#history', 'interest'], ['#reports', 'reports']]) {
+    const got = rowsOf(source);
+    if (s && got) hide(part, !got.some((p) => p.sound === s.sound));
+  }
+  if (s) hide('#leaders', !s.top5_names);
 });
 
 const simple = (name, source, fill) => dash.draw(name, (node) => {
@@ -155,17 +205,16 @@ const simple = (name, source, fill) => dash.draw(name, (node) => {
   fill(node, rows);
 });
 const namesOf = (test) => (node, rows) => {
-  const best = rows.filter(test).sort((a, b) => num(b.plays) - num(a.plays));
+  const best = ranked(rows).filter(test);
   node.replaceChildren(...(best.length ? listed(best.map((r) => mark(el('span', '', r.name), 'sounds', 'name', 'sound=' + r.sound))) : ['—']));
 };
 simple('winners', 'sounds', namesOf(isWinner));
 simple('crowded', 'sounds', namesOf(isCrowded));
+simple('unplaced', 'sounds', namesOf((r) => num(r.new) === null));
 simple('count', 'summary', (node, rows) => { node.textContent = rows[0].sounds; mark(node, 'summary', 'sounds'); });
-simple('asof', 'summary', (node, rows) => { node.textContent = d3.utcFormat('%-d %B %Y')(new Date(rows[0].date + 'T00:00:00Z')); });
-simple('unplaced', 'sounds', (node, rows) => {
-  const out = rows.filter((r) => num(r.plays) === null || num(r.new) === null);
-  node.replaceChildren(...(out.length ? listed(out.map((r) => el('span', '', r.name))) : ['—']));
-});
+const day = (text) => d3.utcFormat('%-d %B %Y')(new Date(text + 'T00:00:00Z'));
+simple('asof', 'summary', (node, rows) => { node.textContent = day(rows[0].date); });
+simple('taken', 'summary', (node, rows) => { node.textContent = day(rows[0].playlists_date); });
 dash.draw('pick', (sel) => {
   const rows = rowsOf('sounds') || [];
   sel.replaceChildren(...rows.slice().sort((a, b) => d3.ascending(a.name, b.name)).map((r) => new Option(r.name + ', ' + r.home, r.sound)));
@@ -173,23 +222,33 @@ dash.draw('pick', (sel) => {
   if (s) sel.value = s.sound;
   sel.onchange = () => pick(sel.value);
 });
+
 const fact = (name, fill) => simple(name, 'sounds', (node) => {
   const s = chosen();
   if (!s) { node.textContent = '—'; return; }
   fill(node, s);
 });
-const value = (node, s, field, text) => { node.textContent = num(s[field]) === null ? 'too little data' : text(num(s[field])); mark(node, 'sounds', field, 'sound=' + s.sound); };
+const figure = (r, field, text) => {
+  if (num(r[field]) === null) return [el('span', 'rs-quiet', 'too little data')];
+  return [mark(el('span', '', text(num(r[field]))), 'sounds', field, 'sound=' + r.sound), el('span', 'rs-range', `${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))}`)];
+};
 fact('about', (n, s) => { n.textContent = s.about; });
 fact('origin', (n, s) => { n.textContent = s.origin; });
-fact('f-plays', (n, s) => value(n, s, 'plays', signed));
-fact('f-new', (n, s) => value(n, s, 'new', (v) => v + '%'));
-fact('f-top5', (n, s) => value(n, s, 'top5', (v) => v + '%'));
-fact('f-bpm', (n, s) => { n.textContent = s.tempo_low === s.tempo_high ? `about ${s.tempo_low} BPM` : `${s.tempo_low} to ${s.tempo_high} BPM`; });
+fact('tempo', (n, s) => {
+  const low = num(s.tempo_low), high = num(s.tempo_high);
+  n.textContent = low === null ? '' : low === high ? `About ${low} BPM.` : `Mostly ${low} to ${high} BPM.`;
+});
+for (const field of ['growth', 'room']) fact(field, (n, s) => { n.textContent = s[field][0].toUpperCase() + s[field].slice(1) + '.'; mark(n, 'sounds', field, 'sound=' + s.sound); });
+for (const field of ['plays', 'readers', 'adds']) fact('f-' + field, (n, s) => n.replaceChildren(...figure(s, field, signed)));
+for (const field of ['new', 'top5']) fact('f-' + field, (n, s) => n.replaceChildren(...figure(s, field, share)));
+fact('f-age', (n, s) => { n.textContent = songAge(s); });
+fact('leaders', (n, s) => { n.textContent = s.top5_names || '—'; });
+
 simple('names', 'people', (node, people) => {
   const s = chosen();
   node.replaceChildren(...people.filter((p) => s && p.sound === s.sound).map((p) => {
     const li = el('li');
-    li.append(link(p.link, p.artist), el('span', 'rs-quiet', `${p.added_by} playlisters`), el('span', 'rs-quiet rs-small', 'first release ' + d3.utcFormat('%b %Y')(new Date(p.first_release + '-01T00:00:00Z'))));
+    li.append(link(p.link, p.artist), el('span', 'rs-quiet rs-small', `${p.why[0].toUpperCase() + p.why.slice(1)}. First release ${month(p.first_release)}.`));
     return li;
   }));
 });
@@ -201,92 +260,108 @@ simple('reports', 'reports', (node, reports) => {
     return li;
   }));
 });
-const ranged = (r, field, text) => (num(r[field]) === null ? 'too little data' : `${text(num(r[field]))} (${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))})`);
 simple('rows', 'sounds', (body, rows) => {
   const s = chosen();
-  const order = { growing: 0, 'maybe growing': 1, mixed: 2, steady: 3, 'maybe cooling': 4, cooling: 5, 'not enough data': 6 };
-  body.replaceChildren(...rows.slice().sort((a, b) => order[a.growth] - order[b.growth] || num(b.new) - num(a.new)).map((r) => {
-    const tr = el('tr');
+  body.replaceChildren(...ranked(rows).map((r) => {
+    const tr = el('tr'), first = el('td'), button = el('button', 'rs-pick', r.name);
     tr.dataset.key = r.name;
     if (s && r.sound === s.sound) tr.setAttribute('aria-current', 'true');
-    const first = el('td'), button = el('button', 'rs-pick', r.name);
     button.type = 'button';
     button.onclick = () => { pick(r.sound); $all('#closer').forEach((n) => n.scrollIntoView({ block: 'nearest' })); };
     first.append(button);
-    const months = num(r.song_months);
-    const age = months === null ? 'too little data' : months < 24 ? `${months} months` : `${Math.round(months / 12)} years`;
-    const share = (v) => v + '%';
-    const spread = (field, text) => {
+    const cell = (field, text) => {
       const td = el('td');
-      if (num(r[field]) === null) { td.textContent = 'too little data'; return td; }
+      if (num(r[field]) === null) { td.className = 'rs-quiet'; td.textContent = '–'; return td; }
       td.append(text(num(r[field])), el('span', 'rs-range', `${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))}`));
       return td;
     };
-    tr.append(first, el('td', '', r.growth), spread('plays', signed), el('td', '', r.room), spread('new', share), spread('top5', share), el('td', '', age), el('td', '', r.charts_abroad));
+    tr.append(first, el('td', '', r.growth), cell('plays', signed), cell('readers', signed), cell('adds', signed), el('td', '', r.room), cell('new', share), cell('top5', share), el('td', '', songAge(r)), el('td', '', r.charts_abroad));
     return tr;
   }));
 });
 
+const drawing = (box, W, H, label) => {
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', label), tip = el('div', 'rs-tip');
+  tip.hidden = true;
+  box.replaceChildren(svg.node(), tip);
+  const text = (x, y, words, anchor, cls) => svg.append('text').attr('x', x).attr('y', y).attr('text-anchor', anchor || 'start').attr('class', cls || null).text(words);
+  const line = (x1, y1, x2, y2, color, width, dashes) => svg.append('line').attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2).style('stroke', color).attr('stroke-width', width || 1).attr('stroke-dasharray', dashes || null);
+  const show = (x, y, nodes) => {
+    tip.replaceChildren(...nodes);
+    tip.hidden = false;
+    tip.style.left = Math.min(Math.max(0, x + 12), W - tip.offsetWidth) + 'px';
+    const above = y - tip.offsetHeight - 12;
+    tip.style.top = (above < 0 ? y + 14 : above) + 'px';
+  };
+  return { svg, text, line, show, clear: () => { tip.hidden = true; } };
+};
+
 dash.draw('map', (box) => {
   const all = rowsOf('sounds');
   if (!all) { box.textContent = '—'; return; }
-  const rows = all.filter((r) => num(r.plays) !== null && num(r.new) !== null);
-  const s = chosen(), typical = num((rowsOf('summary') || [{}])[0].typical_new);
-  const W = box.clientWidth, H = Math.max(360, Math.min(580, W * 0.85));
-  const m = { t: 22, r: 14, b: 30, l: 46 };
-  const xs = rows.map((r) => num(r.new)), ys = rows.map((r) => num(r.plays));
-  const x = d3.scaleLinear([Math.max(0, d3.min(xs) - 4), d3.max(xs) + 6], [m.l, W - m.r]).nice(5);
-  const y = d3.scaleLinear([Math.min(-10, d3.min(ys) - 6), Math.max(10, d3.max(ys) + 8)], [H - m.b, m.t]).nice(5);
-  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
-    .attr('aria-label', 'Dot chart of regional sounds: share of recent playlist spots held by new names against the change in listening since last year. The table below lists the same numbers.');
-  const line = (x1, y1, x2, y2, dash_) => svg.append('line').attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2)
-    .style('stroke', dash_ ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)').attr('stroke-width', dash_ ? 1.5 : 1).attr('stroke-dasharray', dash_ ? '6 4' : null);
-  const label = (tx, ty, text, anchor, cls) => svg.append('text').attr('x', tx).attr('y', ty).attr('text-anchor', anchor || 'start').attr('class', cls || null).text(text);
-  y.ticks(5).forEach((t) => { line(m.l, y(t), W - m.r, y(t)); label(m.l - 8, y(t) + 4, signed(t), 'end'); });
-  x.ticks(W < 420 ? 4 : 6).forEach((t) => label(x(t), H - m.b + 18, t + '%', 'middle'));
-  line(m.l, y(0), W - m.r, y(0), true);
-  if (typical !== null && typical > x.domain()[0] && typical < x.domain()[1]) { line(x(typical), m.t, x(typical), H - m.b, true); label(x(typical) + 6, m.t + 4, 'typical', 'start', 'corner'); }
-
-  const taken = rows.map((r) => [x(num(r.new)) - 7, y(num(r.plays)) - 7, x(num(r.new)) + 7, y(num(r.plays)) + 7]);
-  const hits = (b) => taken.filter((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]).length;
-  const free = (b) => b[0] >= m.l && b[2] <= W && b[1] >= m.t - 14 && b[3] <= H - m.b && !hits(b);
-  const rank = (r) => (s && r.sound === s.sound ? 0 : isWinner(r) ? 1 : 2);
-  const tip = el('div', 'rs-tip'); tip.hidden = true;
-  const show = (r) => {
-    tip.replaceChildren(el('strong', '', r.name), el('div', '', `Listening ${ranged(r, 'plays', signed)}`), el('div', '', `New names ${ranged(r, 'new', (v) => v + '%')}`));
-    tip.hidden = false;
-    const left = Math.min(Math.max(0, x(num(r.new)) + 12), W - tip.offsetWidth);
-    const above = y(num(r.plays)) - tip.offsetHeight - 12;
-    tip.style.left = left + 'px'; tip.style.top = (above < 0 ? y(num(r.plays)) + 14 : above) + 'px';
-  };
-  if (s && rows.includes(s)) {
-    const cx = x(num(s.new)), cy = y(num(s.plays)), lim = (v, sc) => Math.max(Math.min(...sc.range()), Math.min(Math.max(...sc.range()), sc(v)));
-    [[lim(num(s.new_low), x), cy, lim(num(s.new_high), x), cy], [cx, lim(num(s.plays_low), y), cx, lim(num(s.plays_high), y)]].forEach((p) => {
-      svg.append('line').attr('x1', p[0]).attr('y1', p[1]).attr('x2', p[2]).attr('y2', p[3]).style('stroke', 'var(--color-fg-muted)').attr('stroke-width', 1.5);
-      taken.push([Math.min(p[0], p[2]) - 2, Math.min(p[1], p[3]) - 2, Math.max(p[0], p[2]) + 2, Math.max(p[1], p[3]) + 2]);
+  const placed = all.filter((r) => num(r.new) !== null), s = chosen(), W = box.clientWidth;
+  if (!placed.length) { box.textContent = '—'; return; }
+  const typical = num((rowsOf('summary') || [{}])[0].typical_new);
+  const g = drawing(box, W, 10, 'Regional sounds in rows from growing to cooling. Further right means new names hold more of the recent playlist spots. The table below lists the same numbers.');
+  const x = d3.scaleLinear([0, d3.max(placed, (r) => num(r.new)) + 4], [8, W - 8]).nice(5);
+  const bands = [['Growing', ['growing']], ['Maybe growing', ['maybe growing']], ['Signs disagree', ['mixed']], ['Steady', ['steady']], ['Maybe cooling', ['maybe cooling']], ['Cooling', ['cooling']], ['Too little data on growth', ['not enough data']]];
+  const LINE = 24, spots = [];
+  let y = 0;
+  bands.forEach(([title, kinds], i) => {
+    const here = placed.filter((r) => kinds.includes(r.growth)).sort((a, b) => num(a.new) - num(b.new));
+    if (!here.length && i > 0) return;
+    if (y) g.line(0, y, W, y, 'var(--cds-chart-grid)');
+    g.text(0, y + 18, here.length ? title : title + ': none right now', 'start', 'row');
+    const lines = [];
+    here.forEach((r) => {
+      const label = g.text(0, 0, r.name, 'start', 'name' + (s && r.sound === s.sound ? ' picked' : '')), w = label.node().getComputedTextLength(), cx = x(num(r.new));
+      const right = [cx - 8, cx + 12 + w], left = [cx - 12 - w, cx + 8];
+      const sides = [right, left].filter((b) => b[0] >= 0 && b[1] <= W);
+      let row = 0, span;
+      for (;; row++) {
+        lines[row] = lines[row] || [];
+        span = (sides.length ? sides : [right]).find((b) => lines[row].every((t) => b[1] + 6 < t[0] || b[0] - 6 > t[1]));
+        if (span) break;
+      }
+      lines[row].push(span);
+      const cy = y + 36 + row * LINE;
+      label.attr('x', span === left ? cx - 12 - w : cx + 12).attr('y', cy + 4);
+      spots.push({ r, cx, cy, span });
     });
-  }
-  rows.slice().sort((a, b) => rank(b) - rank(a)).forEach((r) => {
-    const color = isWinner(r) ? dash.colors[0] : 'var(--cds-chart-muted)';
-    svg.append('circle').attr('cx', x(num(r.new))).attr('cy', y(num(r.plays))).attr('r', s && r.sound === s.sound ? 7 : 5.5)
-      .style('fill', clear(r) ? color : 'var(--color-bg)').style('stroke', clear(r) ? 'var(--color-bg)' : color).attr('stroke-width', 2);
+    y += here.length ? 36 + lines.length * LINE : 30;
   });
-  box.replaceChildren(svg.node(), tip);
-  const guide = label(0, 0, 'same as music overall', 'start', 'corner'), gw = guide.node().getComputedTextLength();
-  const at = [[W - m.r - gw, y(0) - 6], [W - m.r - gw, y(0) + 16], [m.l + 4, y(0) - 6], [m.l + 4, y(0) + 16]]
-    .map((p) => ({ p, b: [p[0], p[1] - 12, p[0] + gw, p[1] + 3] })).sort((a, b) => hits(a.b) - hits(b.b))[0];
-  guide.attr('x', at.p[0]).attr('y', at.p[1]);
-  taken.push(at.b);
-  rows.slice().sort((a, b) => rank(a) - rank(b) || num(b.plays) - num(a.plays)).forEach((r) => {
-    const cx = x(num(r.new)), cy = y(num(r.plays));
-    const t = label(0, 0, r.name, 'start', 'name'), w = t.node().getComputedTextLength(), h = 15;
-    const spot = [[cx + 10, cy + 4], [cx - 10 - w, cy + 4], [cx - w / 2, cy - 11], [cx - w / 2, cy + 20], [cx + 8, cy - 9], [cx + 8, cy + 17], [cx - 8 - w, cy - 9], [cx - 8 - w, cy + 17]]
-      .find((p) => free([p[0], p[1] - h + 3, p[0] + w, p[1] + 3]));
-    if (!spot) { t.remove(); return; }
-    t.attr('x', spot[0]).attr('y', spot[1]);
-    taken.push([spot[0], spot[1] - h + 3, spot[0] + w, spot[1] + 3]);
+  const foot = y;
+  g.line(0, foot, W, foot, 'var(--cds-chart-axis, var(--cds-chart-grid))');
+  x.ticks(W < 420 ? 4 : 6).forEach((t) => { const mid = x(t); g.text(Math.min(Math.max(mid, 8), W - 12), foot + 18, share(t), 'middle'); });
+  if (typical !== null) g.line(x(typical), 0, x(typical), foot, 'var(--cds-chart-reference)', 1.5, '6 4').lower();
+  g.svg.attr('height', foot + 26);
+  box.style.minHeight = '0px';
+  spots.forEach(({ r, cx, cy, span }) => {
+    const on = s && r.sound === s.sound;
+    if (on) g.line(x(Math.max(0, num(r.new_low))), cy, Math.min(W, x(num(r.new_high))), cy, 'var(--color-fg-muted)', 1.5).lower();
+    g.svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', on ? 7 : 5.5).style('fill', isWinner(r) ? dash.colors[0] : 'var(--cds-chart-muted)').style('stroke', on ? 'var(--color-fg)' : 'var(--color-bg)').attr('stroke-width', 2);
+    g.svg.append('rect').attr('class', 'hit').attr('x', span[0]).attr('y', cy - LINE / 2).attr('width', span[1] - span[0]).attr('height', LINE).attr('fill', 'transparent')
+      .on('pointerenter', () => g.show(cx, cy, [el('strong', '', r.name), el('div', '', `New names hold ${r.new}% (${r.new_low} to ${r.new_high}%)`), ...['plays', 'readers', 'adds'].map((f, i) => (num(r[f]) === null ? null : el('div', '', ['Plays ', 'Readers ', 'Playlist adds '][i] + signed(num(r[f]))))).filter(Boolean)]))
+      .on('pointerleave', g.clear).on('click', () => pick(r.sound));
   });
-  rows.forEach((r) => svg.append('circle').attr('class', 'hit').attr('cx', x(num(r.new))).attr('cy', y(num(r.plays))).attr('r', 14).attr('fill', 'transparent')
-    .on('pointerenter', () => show(r)).on('pointerleave', () => { tip.hidden = true; }).on('click', () => pick(r.sound)));
+});
+
+dash.draw('history', (box) => {
+  const s = chosen(), rows = (rowsOf('interest') || []).filter((r) => s && r.sound === s.sound).map((r) => ({ at: new Date(r.month + '-01T00:00:00Z'), month: r.month, n: num(r.readers) }));
+  if (rows.length < 3) { box.textContent = '—'; return; }
+  const W = box.clientWidth, H = 120, g = drawing(box, W, H, `People opening the Wikipedia article about ${s.name}, per day, by month since ${rows[0].month.slice(0, 4)}.`);
+  const top = d3.max(rows, (r) => r.n), y = d3.scaleLinear([0, top], [H - 22, 12]).nice(3), ticks = y.ticks(3);
+  const short = d3.format(top >= 1000 ? '~s' : ',');
+  const wide = d3.max(ticks.map((t) => { const probe = g.text(0, 0, short(t)); const w = probe.node().getComputedTextLength(); probe.remove(); return w; }));
+  const x = d3.scaleUtc([rows[0].at, rows[rows.length - 1].at], [wide + 10, W - 6]);
+  ticks.forEach((t) => { g.line(wide + 10, y(t), W, y(t), 'var(--cds-chart-grid)'); g.text(wide + 2, y(t) + 4, short(t), 'end'); });
+  x.ticks(d3.utcYear.every(W < 300 ? 3 : 2)).forEach((t) => g.text(Math.max(x(t), wide + 26), H - 4, d3.utcFormat('%Y')(t), 'middle'));
+  g.svg.append('path').attr('d', d3.line((r) => x(r.at), (r) => y(r.n))(rows)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('stroke-linejoin', 'round');
+  const dot = g.svg.append('circle').attr('r', 4).style('fill', dash.colors[0]).attr('visibility', 'hidden');
+  g.svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'transparent').on('pointermove', (event) => {
+    const at = x.invert(d3.pointer(event)[0]), r = rows[d3.bisector((d) => d.at).center(rows, at)];
+    dot.attr('cx', x(r.at)).attr('cy', y(r.n)).attr('visibility', 'visible');
+    g.show(x(r.at), y(r.n), [el('strong', '', month(r.month)), el('div', '', `${d3.format(',.0f')(r.n)} a day`)]);
+  }).on('pointerleave', () => { dot.attr('visibility', 'hidden'); g.clear(); });
 });
 </script>

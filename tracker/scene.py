@@ -1,8 +1,10 @@
 """Decide which playlists really belong to a sound, starting from a few artists we know are in it.
 
-A playlist looks like: {"id", "maker", "songs": [{"track", "artist", "added", ...}]}
+A playlist looks like: {"id", "maker", "songs": [{"track", "artist", "name", "added"}]}
 """
 from collections import Counter, defaultdict
+
+from .sources import plain
 
 PER_MAKER = 2         # one person's playlists should not outvote everyone else's
 ONE_ARTIST_MAX = 0.4  # above this share it is a playlist about an artist, not a scene
@@ -26,6 +28,19 @@ def makers_by_artist(playlists):
         for s in p["songs"]:
             makers[s["artist"]].add(p["maker"])
     return makers
+
+
+def recognise(playlists, names):
+    """{artist id: name} for the artists we start from, found inside the playlists made for their own sound.
+
+    Many of them share a name with someone more famous elsewhere, so a search by name would often pick the
+    wrong person. The one meant is the one most of these playlists hold.
+    """
+    seen = defaultdict(Counter)
+    for p in playlists:
+        for artist, name in {(s["artist"], plain(s["name"])) for s in p["songs"]}:
+            seen[name][artist] += 1
+    return {seen[plain(n)].most_common(1)[0][0]: n for n in names if plain(n) in seen}
 
 
 def build_scene(playlists, anchors, rounds=5):

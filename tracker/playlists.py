@@ -10,13 +10,13 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
-from statistics import median
 
 from . import scene, score
+from .net import Patience
 
-PLAYLISTS_PER_SOUND = 60  # playlists opened per sound, most relevant first
-SAMPLE = 300              # recent playlist spots looked up per sound
-MATCHED = 100             # artists per sound we try to find on MusicBrainz
+PLAYLISTS_PER_SOUND = 100  # playlists opened per sound, most relevant first
+SAMPLE = 300               # recent playlist spots looked up per sound
+MATCHED = 100              # artists per sound we try to find on MusicBrainz
 
 
 class Cache:
@@ -41,21 +41,22 @@ class Cache:
 
 def fetch(sounds, today, deezer, cache, say=print):
     pool = ThreadPoolExecutor(6)
+    try:
+        return _fetch(sounds, today, deezer, cache, say, pool)
+    finally:
+        pool.shutdown(cancel_futures=True)  # after a failure, do not go on asking what is still in line
+
+
+def _fetch(sounds, today, deezer, cache, say, pool):
+    patience = Patience()
 
     def each(get, keys):
+        """{key: answer}, without the keys whose question kept failing."""
         keys = list(dict.fromkeys(keys))
-        return dict(zip(keys, pool.map(get, keys)))
+        answers = pool.map(lambda key: patience(lambda: (get(key),)), keys)
+        return {key: answer[0] for key, answer in zip(keys, answers) if answer}
 
-    # 1. The artists we start from.
-    anchors, missing = {}, {}
-    for s in sounds:
-        hits = each(lambda name: cache.remember("anchor", name, lambda: deezer.find_artist(name)), s["anchors"])
-        anchors[s["id"]] = {hit["id"]: hit["name"] for hit in hits.values() if hit}
-        missing[s["id"]] = [name for name, hit in hits.items() if not hit]
-        if missing[s["id"]]:
-            say(f"  {s['id']}: not found on Deezer: {', '.join(missing[s['id']])}")
-
-    # 2. Playlists people made for each sound.
+    # 1. Playlists people made for each sound.
     wanted, found = {}, {}
     for s in sounds:
         lists = each(deezer.search_playlists, s["queries"])
@@ -68,18 +69,22 @@ def fetch(sounds, today, deezer, cache, say=print):
     opened = each(deezer.playlist, [pid for w in wanted.values() for pid in w])
     cache.save()
 
-    # 3. Keep the ones that really are this sound.
-    scenes = {}
+    # 2. Keep the ones that really are this sound, judging by the artists we know are in it.
+    scenes, missing = {}, {}
     for s in sounds:
         candidates = []
         for pid, hit in wanted[s["id"]].items():
             if opened.get(pid):
                 candidates.append(dict(opened[pid], maker=hit["maker"], created=hit["created"]))
-        scenes[s["id"]] = scene.build_scene(candidates, anchors[s["id"]])
+        known = scene.recognise(candidates, s["anchors"])
+        missing[s["id"]] = [name for name in s["anchors"] if name not in known.values()]
+        scenes[s["id"]] = scene.build_scene(candidates, known)
         say(f"  {s['id']}: {found[s['id']]} playlists found, {len(candidates)} opened, {len(scenes[s['id']][0])} kept")
+        if missing[s["id"]]:
+            say(f"    in none of them: {', '.join(missing[s['id']])}")
     own = scene.own_artists(scenes, {s["id"]: set(s.get("related", [])) for s in sounds})
 
-    # 4. Look up when every artist of a scene started, and a fair sample of what was added lately.
+    # 3. Look up when every artist of a scene started, and a fair sample of what was added lately.
     samples = {}
     for sid, (playlists, _) in scenes.items():
         spots = score.recent_spots(playlists, today)
@@ -94,6 +99,7 @@ def fetch(sounds, today, deezer, cache, say=print):
     )
     cache.save()
     say(f"  looked up {len(first)} artists and {len(songs)} songs")
+    patience.report(say)
 
     return {
         "date": today.isoformat(),
@@ -145,7 +151,7 @@ def measure(raw, sounds):
             "new": score.newcomer_share(sample, first, today) if enough else None,
             "top": top and dict(top, leaders=[names[str(a)] for a in top["leaders"]]),
             "age": score.song_age(sample, tracks, today) if enough else None,
-            "tempo": score.tempo(sample, tracks, *s["tempo"]) if enough else None,
+            "tempo": score.tempo(sample, tracks, *(s.get("tempo") or score.ANY_TEMPO)) if enough else None,
             "adds": score.playlist_adds(playlists, today),
             "artists": sorted(
                 (
@@ -169,21 +175,23 @@ def measure(raw, sounds):
     for m in out.values():
         adds = score.ratio_with_range(m["adds"])
         m["adds"] = {k: v if k == "n" else v / everyone["value"] for k, v in adds.items()} if adds and everyone else None
-    typical = median([m["new"]["value"] for m in out.values() if m["new"]] or [0])
-    return {"date": raw["date"], "typical_new": typical, "sounds": out}
+    return {"date": raw["date"], "sounds": out}
 
 
 def match(scenes, sounds, musicbrainz, cache, say=print):
     """Add each artist's MusicBrainz ID where one can be found without guessing."""
-    ids = cache.data.setdefault("mbid", {})
+    ids, patience = cache.data.setdefault("mbid", {}), Patience()
     wanted = {s["id"]: scenes["sounds"][s["id"]]["artists"] for s in sounds if s["id"] in scenes["sounds"]}
     linked = musicbrainz.ids_from_deezer(list(dict.fromkeys(a["deezer"] for who in wanted.values() for a in who if str(a["deezer"]) not in ids)))
     ids.update({str(a): m for a, m in linked.items()})
     for s in sounds:
         for a in wanted.get(s["id"], [])[:MATCHED]:
             if str(a["deezer"]) not in ids:
-                ids[str(a["deezer"])] = musicbrainz.id_from_name(a["name"], s["home"], s.get("musicbrainz_tag"))
-    cache.save()
+                answer = patience(lambda: (musicbrainz.id_from_name(a["name"], s["home"], s.get("musicbrainz_tag")),))
+                if answer:
+                    ids[str(a["deezer"])] = answer[0]
+        cache.save()
+    patience.report(say)
     claimed = defaultdict(set)
     for who in wanted.values():
         for a in who:

@@ -50,11 +50,13 @@ def main():
     past = [load(f) for f in sorted(weeks.glob("*.json"))]
     if not args.offline:
         earlier = [w for w in past if w["date"] < today.isoformat()]
-        known = [a for w in earlier for a in w["arrivals"]]
         gap = (today - date.fromisoformat(earlier[-1]["date"])).days if earlier else 90
-        cache = playlists.Cache(data / "known.json")
+        cache, draft = playlists.Cache(data / "known.json"), playlists.Cache(data / "raw" / f"week-{today}.json")
         sites = ListenBrainz(), MusicBrainz(), Wikipedia(), AppleMusic()
-        week = weekly.read_week(sounds, scenes, known, today, *sites, cache, days=max(14, min(90, gap + 7)))
+        try:
+            week = weekly.read_week(sounds, scenes, earlier, today, *sites, cache, draft, days=max(14, min(90, gap + 7)))
+        finally:
+            cache.save()
         save(weeks / f"{today}.json", week)
         past = earlier + [week]
         print(f"Finished after {minutes(started)}")
@@ -62,7 +64,8 @@ def main():
         raise SystemExit("Nothing saved yet: run python3 track.py first")
 
     result = report.build(scenes, past[-1], sounds, [a for w in past for a in w["arrivals"]])
-    save(data / "latest.json", result, indent=1)
+    for part, rows in result.items():
+        save(data / "latest" / f"{part}.json", rows, indent=1)
     show(result)
 
 

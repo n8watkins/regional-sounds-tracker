@@ -55,16 +55,13 @@ class World:
         ]
 
     def _song(self, artist, days_ago):
-        return {"track": artist * 100 + days_ago % 100, "title": "song", "artist": artist,
-                "name": self.artists.get(artist, {}).get("name", str(artist)), "added": stamp(max(0, days_ago)), "rank": 5}
+        return {"track": artist * 100 + days_ago % 100, "artist": artist,
+                "name": self.artists.get(artist, {}).get("name", str(artist)), "added": stamp(max(0, days_ago))}
 
     def _hit(self, pid, maker):
         return {"id": pid, "title": self.lists[pid]["title"], "size": len(self.lists[pid]["songs"]), "created": "2025-01-01", "maker": maker}
 
-    # what the collector asks Deezer for
-    def find_artist(self, name):
-        return next(({"id": a, "name": d["name"], "fans": d["fans"]} for a, d in self.artists.items() if d["name"] == name), None)
-
+    # what the snapshot asks Deezer for
     def search_playlists(self, query, limit=100):
         return self.hits[query]
 
@@ -84,6 +81,11 @@ class Brainz:
     """Stands in for MusicBrainz and ListenBrainz: "open" artists doubled their plays, "closed" stayed level."""
 
     NEWS = {"mbid-900": {"name": "Fresh Face", "first": "2026-02-01"}, "mbid-901": {"name": "Old Hand", "first": "2009-01-01"}}
+
+    def __init__(self, day=357):
+        """day: days since 1 January 2026, which is day 365 here. ListenBrainz knows the running year and the last one."""
+        self.today = 365 + day
+        self.year = self.today // 365 * 365
 
     def ids_from_deezer(self, ids):
         return {a: f"mbid-{a}" for a in ids}
@@ -108,37 +110,32 @@ class Brainz:
 
     def artist_plays(self, mbid, period):
         artist = int(mbid.split("-")[1])
-        start, end = {"this_year": (365, 730), "year": (0, 365)}[period]
-        days = min(end, 365 + 357) - start
-        daily = 4 if (artist < 200 and period != "year") else 2
-        return {"plays": daily * days + 90, "from": start * 86400, "to": end * 86400, "updated": (365 + 357) * 86400, "biggest_fan": 90}
+        start = {"this_year": self.year, "year": self.year - 365}[period]
+        days = min(start + 365, self.today) - start
+        daily = 4 if artist < 200 and start >= 365 else 2
+        return {"plays": daily * days + 90, "from": start * 86400, "to": (start + 365) * 86400, "updated": self.today * 86400, "biggest_fan": 90}
 
     def all_plays(self):
         """1000 plays a day, every day, up to the last update."""
-        edges = [round(i * 365 / 12) for i in range(25)]
-        return [[a * 86400, b * 86400, 1000 * max(0, min(b, 365 + 357) - a)] for a, b in zip(edges, edges[1:])]
+        edges = [self.year - 365 + i * 365 // 12 for i in range(25)]
+        return [[a * 86400, b * 86400, 1000 * max(0, min(b, self.today) - a)] for a, b in zip(edges, edges[1:])]
 
 
 class Wiki:
-    """Wikipedia lost a tenth of its readers. "open" doubled anyway, "closed" shrank along with everything else.
-    The Portuguese article about "open" was only written this year."""
+    """In the last 13 weeks articles about music lost a tenth of their readers. "open" doubled anyway, "closed"
+    shrank along with the rest. The Portuguese article about "open" is from that time too."""
 
-    TURN = date(2026, 6, 1)
+    TURN = date(2026, 9, 23)
 
-    def languages(self, language, title):
-        return {"en": title, "pt": title} if title == "open" else {"en": title}
+    def languages(self, language, titles):
+        return [{"en": t, "pt": t} if t == "open" else {"en": t} for t in titles]
 
     def readers(self, language, title, start, end, step="daily"):
         if step == "monthly":
-            return {date(2026, 10, 1): 3100, date(2026, 11, 1): 3000}
-        level = {"open": (100, 200), "closed": (100, 90)}[title]
-        return {d: level[d > self.TURN] for d in self._days(start, end) if language == "en" or d > self.TURN}
-
-    def all_readers(self, language, start, end):
-        return {d: 900 if d > self.TURN else 1000 for d in self._days(start, end)}
-
-    def _days(self, start, end):
-        return [start + timedelta(days=i) for i in range((end - start).days + 1)]
+            return {date(2026, 10, 1): 3100, date(2026, 11, 1): 3000, date(2026, 12, 1): 40}  # December is still running
+        level = (100, 200) if title == "open" else (100, 90)
+        days = (start + timedelta(days=i) for i in range((end - start).days + 1))
+        return {d: level[d >= self.TURN] for d in days if language == "en" or d >= self.TURN}
 
 
 class Apple:

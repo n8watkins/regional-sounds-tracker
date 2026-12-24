@@ -15,8 +15,10 @@ KEEPER_DAYS = 455     # a playlist that still holds songs this old does not thro
 MIN_PLAYLISTS = 8     # fewer than this and we say so instead of scoring
 PER_PLAYLIST = 40     # newest adds counted per playlist, so one huge playlist cannot speak for a scene
 MIN_PLAYS = 300       # fewest plays in the shorter period before we compare periods
-WEEKS = 13            # weeks of Wikipedia reading compared with the same weeks a year earlier
-MIN_READERS = 300     # fewest article views in those weeks before we compare them
+WEEKS = 13            # weeks of Wikipedia reading compared with the same number of weeks before
+MIN_READERS = 300     # fewest article views in either stretch before we compare them
+MIN_YARDSTICKS = 8    # other articles needed to know what an ordinary change looks like
+ANY_TEMPO = (80, 125) # where to look for the beat of a sound whose usual tempo we do not know
 
 
 def years_before(day, years):
@@ -183,21 +185,16 @@ def ratio_with_range(pairs, scale=275 / 90, rounds=1000, seed=11):
     }
 
 
-def periods_to_compare(today):
-    """This year against last year, once this year is long enough to mean something."""
-    return ("this_year", "year") if today.month >= 4 else ("quarter", "year")
-
-
-def plays_growth(artists, now_key, before_key, site_rows, rounds=1000, seed=13):
+def plays_growth(artists, site_rows, rounds=1000, seed=13):
     """Daily plays now against before, divided by the same change across all of ListenBrainz.
 
-    artists: [{now_key: {"plays", "from", "to", "updated", "biggest_fan"} or None, before_key: ...}].
+    artists: [{"now": {"plays", "from", "to", "updated", "biggest_fan"} or None, "before": the same}].
     None means nobody played them then, which counts as zero: new acts and fading ones both belong in the sum.
     site_rows: [[from, to, plays]], everyone's plays month by month.
     Each artist's single biggest fan is taken out of both periods, so one devoted listener cannot make a
     trend. The range comes from redrawing artists, so one hit does not pass for a whole scene growing.
     """
-    now, before = ([a.get(key) for a in artists] for key in (now_key, before_key))
+    now, before = ([a[side] for a in artists] for side in ("now", "before"))
     if not any(now) or not any(before):
         return None
     site_now, site_before = (_site_rate(site_rows, next(p for p in side if p)) for side in (now, before))
@@ -222,13 +219,13 @@ def plays_growth(artists, now_key, before_key, site_rows, rounds=1000, seed=13):
     }
 
 
-def newcomer_plays(artists, key, today, rounds=1000, seed=19):
+def newcomer_plays(artists, today, rounds=1000, seed=19):
     """Share of a sound's plays that go to artists whose first release is under three years old.
 
-    artists: [(first release, {key: period or None})]. Same idea as newcomer_share, but measured by what
-    people listen to instead of what they put in playlists, and it can be repeated every week.
+    artists: [(first release, period or None)]. Same idea as newcomer_share, but measured by what people
+    listen to instead of what they put in playlists, and it can be repeated every week.
     """
-    rows = [(is_newcomer(first, today), _rate(periods.get(key))) for first, periods in artists if first and periods.get(key)]
+    rows = [(is_newcomer(first, today), _rate(period)) for first, period in artists if first and period]
     if len(rows) < 10 or not sum(r for _, r in rows):
         return None
     share = lambda pick: sum(r for new, r in pick if new) / (sum(r for _, r in pick) or 1)
@@ -237,21 +234,34 @@ def newcomer_plays(artists, key, today, rounds=1000, seed=19):
     return {"value": share(rows), "low": draws[int(0.05 * rounds)], "high": draws[int(0.95 * rounds) - 1], "n": len(rows)}
 
 
-def readers_growth(now, expected, rounds=1000, seed=17):
-    """A typical week of article readers this quarter against the same weeks last year.
+def readers_change(weeks):
+    """A typical week of the last 13 over a typical week of the 13 before. None if hardly anyone read it.
 
-    expected: last year's weeks, already adjusted for Wikipedia as a whole gaining or losing readers.
     The middle week is used, not the sum, so one week in the news does not pass for growth.
     """
-    if min(sum(now), sum(expected)) < MIN_READERS or not median(expected):
+    before, now = weeks[:WEEKS], weeks[WEEKS:]
+    if min(sum(before), sum(now)) < MIN_READERS or not median(before):
         return None
-    pairs, rng, draws = list(zip(now, expected)), random.Random(seed), []
+    return median(now) / median(before)
+
+
+def readers_growth(weeks, others, rounds=1000, seed=17):
+    """readers_change of one article, divided by what is normal for articles about music at that time.
+
+    others: readers_change of each article we compare with. They carry the season, and whatever else touches
+    all of Wikipedia. The range holds both how much this article jumps from week to week and how much
+    ordinary articles differ from each other, so an article has to beat nearly all of them to count as up.
+    """
+    change = readers_change(weeks)
+    if change is None or len(others) < MIN_YARDSTICKS:
+        return None
+    before, now, rng, draws = weeks[:WEEKS], weeks[WEEKS:], random.Random(seed), []
     for _ in range(rounds):
-        pick = [pairs[rng.randrange(len(pairs))] for _ in pairs]
-        draws.append((median(a for a, _ in pick) + 0.5) / (median(b for _, b in pick) + 0.5))
+        a, b = ([side[rng.randrange(WEEKS)] for _ in side] for side in (now, before))
+        draws.append(median(a) / max(1, median(b)) / rng.choice(others))
     draws.sort()
     return {
-        "value": median(now) / median(expected),
+        "value": change / median(others),
         "low": draws[int(0.05 * rounds)],
         "high": draws[int(0.95 * rounds) - 1],
         "n": sum(now),

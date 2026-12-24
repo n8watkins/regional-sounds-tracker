@@ -1,4 +1,5 @@
 """One polite JSON client per site: waits its turn, retries, gives up clearly."""
+import http.client
 import json
 import random
 import threading
@@ -12,6 +13,27 @@ USER_AGENT = "regional-sounds-tracker/0.1"
 
 class SourceError(RuntimeError):
     """A site refused, or did not answer after several tries."""
+
+
+class Patience:
+    """Lets a long run survive a few questions that keep failing, but not a site that is down."""
+
+    def __init__(self, allowed=20):
+        self.allowed, self.failed = allowed, []
+
+    def __call__(self, ask):
+        """The answer, or None if this question failed and we can live without it."""
+        try:
+            return ask()
+        except SourceError as err:
+            self.failed.append(str(err))
+            if len(self.failed) > self.allowed:
+                raise
+            return None
+
+    def report(self, say):
+        if self.failed:
+            say(f"  left out {len(self.failed)} questions that kept failing, the last one: {self.failed[-1]}")
 
 
 class Site:
@@ -70,10 +92,12 @@ class Site:
                 if err.code not in (429, 500, 502, 503, 504):
                     raise SourceError(f"{req.full_url} answered {err.code}") from err
                 problem = f"answered {err.code}"
+                if err.code == 429:  # too fast for this site, so go slower from here on
+                    self.gap = min(10, self.gap * 1.5)
                 told = (err.headers.get("Retry-After") or err.headers.get("X-RateLimit-Reset-In") or "").strip()
                 if told.isdigit():
                     pause = min(120, int(told) + 1)
-            except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as err:
+            except (OSError, http.client.HTTPException, ValueError) as err:  # no connection, cut off, or not JSON
                 if "403" in str(err):  # a network policy said no; asking again will not help
                     raise SourceError(f"{req.full_url}: {err}") from err
                 problem = f"{type(err).__name__}: {err}"

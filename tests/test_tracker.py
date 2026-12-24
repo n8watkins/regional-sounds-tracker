@@ -4,9 +4,10 @@ import tempfile
 import unittest
 import urllib.error
 from datetime import date, timedelta
+from pathlib import Path
 
 from tests.world import TODAY, Apple, Brainz, Wiki, World, stamp
-from tracker import playlists, report, scene, score, weekly
+from tracker import countries, playlists, report, scene, score, weekly
 from tracker.net import Site, SourceError
 from tracker.playlists import Cache
 from tracker.sources import AppleMusic, Deezer, ListenBrainz, MusicBrainz, Wikipedia, _deezer_state, plain
@@ -25,7 +26,7 @@ def everything(today=TODAY):
     with tempfile.TemporaryDirectory() as folder:
         cache = Cache(folder + "/cache.json")
         scenes = playlists.match(playlists.measure(raw_snapshot(), sounds), sounds, brainz, cache, say=quiet)
-        week = weekly.read_week(sounds, scenes, [], today, brainz, brainz, Wiki(), Apple(), cache, say=quiet)
+        week = weekly.read_week(sounds, scenes, [], today, brainz, brainz, Wiki(), Apple(), cache, Cache(folder + "/today.json"), say=quiet)
     return sounds, scenes, week
 
 
@@ -53,7 +54,81 @@ class Collecting(unittest.TestCase):
         self.assertEqual(json.loads(json.dumps(self.snap)), self.snap)
 
 
+class BadLuck(unittest.TestCase):
+    """A few questions that keep failing cost a few answers. A site that is down stops the run."""
+
+    def fail(self, *_):
+        raise SourceError("broken")
+
+    def test_a_snapshot_survives_a_broken_playlist_and_a_broken_artist(self):
+        world, playlist, first = World(), World.playlist, World.first_release
+        world.playlist = lambda pid: self.fail() if pid == 100000 else playlist(world, pid)
+        world.first_release = lambda a, cutoff: self.fail() if a == 151 else first(world, a, cutoff)
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Cache(folder + "/cache.json")
+            snap = playlists.fetch(world.sounds, TODAY, world, cache, say=quiet)
+        self.assertEqual(len(snap["sounds"]["open"]["playlists"]), 29)
+        self.assertNotIn("151", cache.data["first_release"])  # to be asked again next time
+
+    def test_a_site_that_is_down_stops_the_run(self):
+        world = World()
+        world.first_release = self.fail
+        with tempfile.TemporaryDirectory() as folder, self.assertRaises(SourceError):
+            playlists.fetch(world.sounds, TODAY, world, Cache(folder + "/cache.json"), say=quiet)
+
+    def test_an_artist_we_could_not_read_is_left_out_not_counted_as_unplayed(self):
+        sounds, scenes, _ = everything()
+        brainz = Brainz()
+        brainz.artist_plays = lambda mbid, period: self.fail() if (mbid, period) == ("mbid-100", "this_year") else Brainz.artist_plays(brainz, mbid, period)
+        with tempfile.TemporaryDirectory() as folder:
+            week = weekly.read_week(sounds, scenes, [], TODAY, brainz, brainz, Wiki(), Apple(), Cache(folder + "/cache.json"), Cache(folder + "/today.json"), say=quiet)
+        self.assertNotIn("mbid-100", week["listening"]["plays"])
+        self.assertIn("mbid-101", week["listening"]["plays"])
+
+
+    def test_a_week_cut_short_picks_up_where_it_stopped(self):
+        sounds, scenes, whole = everything()
+        brainz, broken = Brainz(), Apple()
+        broken.top_songs = self.fail
+        with tempfile.TemporaryDirectory() as folder:
+            read = lambda apple: weekly.read_week(sounds, scenes, [], TODAY, brainz, brainz, Wiki(), apple, Cache(folder + "/cache.json"), Cache(folder + "/today.json"), say=quiet)
+            with self.assertRaises(SourceError):
+                read(broken)
+            brainz.artist_plays = self.fail  # must not be asked again
+            self.assertEqual(json.loads(json.dumps(read(Apple()))), json.loads(json.dumps(whole)))
+
+
+class TheList(unittest.TestCase):
+    """sounds.json is written by hand, so check it for slips."""
+
+    sounds = json.loads((Path(__file__).parent.parent / "sounds.json").read_text())["sounds"]
+
+    def test_every_sound_is_complete(self):
+        ids = [s["id"] for s in self.sounds]
+        self.assertEqual(len(ids), len(set(ids)))
+        for s in self.sounds:
+            with self.subTest(s["id"]):
+                self.assertTrue(all(s[k] for k in ("name", "about", "origin", "queries")))
+                self.assertGreaterEqual(len(s["anchors"]), 6)
+                self.assertTrue(all(countries.name(c) != c for c in s["home"]))
+                self.assertLessEqual(set(s.get("related", [])), set(ids))
+                for r in s["reports"]:
+                    self.assertTrue(r["url"].startswith("https://") and r["date"] and r["source"] and len(r["statement"]) <= 200)
+
+    def test_no_sound_rejects_its_own_name_or_searches(self):
+        for s in self.sounds:
+            for title in [s["name"]] + s["queries"]:
+                with self.subTest(s["id"], title=title):
+                    self.assertTrue(playlists._plausible({"title": title, "size": 50, "maker": 1}, s))
+
+
 class SceneRules(unittest.TestCase):
+    def test_a_famous_namesake_is_not_mistaken_for_the_local_artist(self):
+        song = lambda artist, name: {"track": artist, "artist": artist, "name": name, "added": 1}
+        local = [{"id": i, "songs": [song(1, "Shannon"), song(5, "N'Ken")]} for i in range(3)]
+        stray = [{"id": 9, "songs": [song(2, "SHANNON")] * 20}]
+        self.assertEqual(scene.recognise(local + stray, ["Shannon", "N\u2019Ken", "Nobody"]), {1: "Shannon", 5: "N\u2019Ken"})
+
     def test_artist_common_in_one_sound_and_rare_in_another_belongs_to_the_first(self):
         song = lambda a: {"track": a, "artist": a, "added": 1}
         big = [{"id": i, "maker": i, "songs": [song(1)] * 10} for i in range(10)]
@@ -115,40 +190,47 @@ class Scoring(unittest.TestCase):
 
     def test_one_devoted_listener_does_not_make_a_trend(self):
         site = Brainz().all_plays()
-        artist = {"now": self.period(357 * 10 + 8100, 365, 730, fan=8100), "then": self.period(365 * 10 + 100, 0, 365, fan=100)}
-        self.assertAlmostEqual(score.plays_growth([artist] * 8, "now", "then", site)["value"], 1.0, places=2)
+        artist = {"now": self.period(357 * 10 + 8100, 365, 730, fan=8100), "before": self.period(365 * 10 + 100, 0, 365, fan=100)}
+        self.assertAlmostEqual(score.plays_growth([artist] * 8, site)["value"], 1.0, places=2)
 
     def test_a_year_still_running_is_averaged_over_the_days_so_far(self):
         # ten days into the year, ten plays a day in both years: level, not a collapse
         site = [[0, 365 * 86400, 365000], [365 * 86400, 396 * 86400, 10000]]
-        artist = {"now": self.period(100, 365, 730, updated=375), "then": self.period(3650, 0, 365, updated=375)}
-        got = score.plays_growth([artist] * 8, "now", "then", site)
+        artist = {"now": self.period(100, 365, 730, updated=375), "before": self.period(3650, 0, 365, updated=375)}
+        got = score.plays_growth([artist] * 8, site)
         self.assertAlmostEqual(got["value"], 1.0, places=2)
 
     def test_growth_is_measured_against_everyone_else(self):
         site = [[0, 365 * 86400, 365000], [365 * 86400, 730 * 86400, 2 * 357000]]  # the whole site doubled
-        artist = {"now": self.period(357 * 20, 365, 730), "then": self.period(365 * 10, 0, 365)}
-        self.assertAlmostEqual(score.plays_growth([artist] * 8, "now", "then", site)["value"], 1.0, places=2)
+        artist = {"now": self.period(357 * 20, 365, 730), "before": self.period(365 * 10, 0, 365)}
+        self.assertAlmostEqual(score.plays_growth([artist] * 8, site)["value"], 1.0, places=2)
 
     def test_an_act_nobody_played_last_year_still_counts(self):
         site = Brainz().all_plays()
-        level = {"now": self.period(357 * 10, 365, 730), "then": self.period(365 * 10, 0, 365)}
-        fresh = {"now": self.period(357 * 80, 365, 730), "then": None}
-        self.assertAlmostEqual(score.plays_growth([level] * 8 + [fresh], "now", "then", site)["value"], 2.0, places=2)
+        level = {"now": self.period(357 * 10, 365, 730), "before": self.period(365 * 10, 0, 365)}
+        fresh = {"now": self.period(357 * 80, 365, 730), "before": None}
+        self.assertAlmostEqual(score.plays_growth([level] * 8 + [fresh], site)["value"], 2.0, places=2)
 
     def test_share_of_plays_that_go_to_new_acts(self):
-        plays = lambda n: {"now": self.period(357 * n, 365, 730)}
+        plays = lambda n: self.period(357 * n, 365, 730)
         acts = [("2025-01-01", plays(3))] * 10 + [("2010-01-01", plays(7))] * 10 + [(None, plays(500))]
-        got = score.newcomer_plays(acts, "now", TODAY)
+        got = score.newcomer_plays(acts, TODAY)
         self.assertAlmostEqual(got["value"], 0.3, places=2)
         self.assertTrue(got["low"] < 0.3 < got["high"])
 
     def test_one_week_in_the_news_is_not_growth(self):
-        level, news = [100] * 13, [100] * 12 + [9000]
-        self.assertAlmostEqual(score.readers_growth(news, level)["value"], 1.0)
-        self.assertEqual(score.direction(score.readers_growth(news, level)), "flat")
-        self.assertEqual(score.direction(score.readers_growth([200] * 13, level)), "up")
-        self.assertIsNone(score.readers_growth([2] * 13, [2] * 13))
+        level, news, usual = [100] * 13, [100] * 12 + [9000], [0.9, 1.0, 1.1] * 5
+        self.assertAlmostEqual(score.readers_growth(level + news, usual)["value"], 1.0)
+        self.assertEqual(score.direction(score.readers_growth(level + news, usual)), "flat")
+        self.assertEqual(score.direction(score.readers_growth(level + [200] * 13, usual)), "up")
+        self.assertIsNone(score.readers_growth([2] * 26, usual))
+
+    def test_a_change_that_ordinary_articles_show_too_is_not_growth(self):
+        level, more, wild = [100] * 13, [130] * 13, [0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4, 1.5] * 2
+        self.assertEqual(score.direction(score.readers_growth(level + more, [1.0] * 10)), "up")
+        self.assertEqual(score.direction(score.readers_growth(level + more, wild)), "flat")
+        self.assertEqual(score.direction(score.readers_growth(level + more, [1.3] * 10)), "flat")
+        self.assertIsNone(score.readers_growth(level + more, [1.0] * 3))
 
     def test_one_huge_playlist_cannot_speak_for_a_scene(self):
         songs = [{"track": i, "artist": 1, "added": stamp(5 + i % 100)} for i in range(500)]
@@ -186,10 +268,10 @@ class Report(unittest.TestCase):
     def test_each_source_finds_the_planted_growth(self):
         self.assertAlmostEqual(self.rows["open"]["plays"], 100, delta=3)
         self.assertAlmostEqual(self.rows["closed"]["plays"], 0, delta=3)
-        self.assertAlmostEqual(self.rows["open"]["readers"], 122, delta=1)  # doubled while Wikipedia lost a tenth
+        self.assertAlmostEqual(self.rows["open"]["readers"], 122, delta=1)  # doubled while others lost a tenth
         self.assertAlmostEqual(self.rows["closed"]["readers"], 0, delta=1)
 
-    def test_an_article_written_this_year_does_not_look_like_growth(self):
+    def test_an_article_written_lately_does_not_look_like_growth(self):
         self.assertEqual(self.week["readers"]["open"]["languages"], ["en"])
 
     def test_new_names_are_newcomers_of_the_right_sound_with_a_reason(self):
@@ -208,15 +290,37 @@ class Report(unittest.TestCase):
         self.assertEqual((self.rows["open"]["charts_home"], self.rows["open"]["chart_countries"]), (1, "Namibia"))
         self.assertEqual((self.rows["closed"]["charts_home"], self.rows["closed"]["charts_abroad"]), (0, 0))
 
+    def test_in_january_last_year_is_compared_with_the_year_we_saved(self):
+        january, brainz = date(2027, 1, 15), Brainz(day=379)
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Cache(folder + "/cache.json")
+            read = lambda earlier: weekly.read_week(self.sounds, self.scenes, earlier, january, brainz, brainz, Wiki(), Apple(), cache, Cache(folder + "/today.json"), say=quiet)
+            week = read([self.week])
+        with tempfile.TemporaryDirectory() as folder:
+            first_ever = read([])
+        rows = {r["sound"]: r for r in report.build(self.scenes, week, self.sounds)["sounds"]}
+        self.assertEqual(week["listening"]["years"], [2026, 2025])
+        self.assertAlmostEqual(rows["open"]["plays"], 100, delta=3)
+        self.assertAlmostEqual(rows["closed"]["plays"], 0, delta=3)
+        self.assertIsNone(report.build(self.scenes, first_ever, self.sounds)["sounds"][0]["plays"])
+
     def test_old_playlists_stop_deciding_and_plays_take_over(self):
         late = dict(self.week, date="2027-11-01")
         got = report.build(self.scenes, late, self.sounds)
-        self.assertEqual(got["room_from"], "plays")
+        self.assertEqual(got["summary"][0]["room_from"], "plays")
         self.assertTrue(all(r["adds"] is None for r in got["sounds"]))
+
+    def test_tempo_is_the_measured_one_when_there_is_one(self):
+        self.assertGreater(self.rows["open"]["tempo_songs"], 14)
+        silent = json.loads(json.dumps(self.scenes))
+        silent["sounds"]["open"]["tempo"] = None
+        row = report.build(silent, self.week, self.sounds)["sounds"][0]
+        self.assertEqual((row["tempo_low"], row["tempo_high"], row["tempo_songs"]), (108, 116, 0))
 
     def test_song_age_and_reading_history(self):
         self.assertEqual(self.rows["open"]["songs_under_a_year"], 100)
         self.assertIn({"sound": "closed", "month": "2026-10", "readers": 100.0}, self.result["interest"])
+        self.assertEqual({row["month"] for row in self.result["interest"]}, {"2026-10", "2026-11"})  # not the running month
 
     def test_everything_saved_survives_json(self):
         for part in (self.scenes, self.week, self.result):
@@ -263,7 +367,10 @@ class Network(unittest.TestCase):
     def test_waits_and_retries_when_told_to_slow_down(self):
         busy = {"error": {"code": 4, "message": "Quota limit exceeded"}}
         self.assertEqual(self.site([Answer(busy), Answer({"id": 1})], _deezer_state).get("/x"), {"id": 1})
-        self.assertEqual(self.site([self.error(429), Answer({"id": 2})]).get("/x"), {"id": 2})
+        site = self.site([self.error(429), Answer({"id": 2})])
+        gap = site.gap
+        self.assertEqual(site.get("/x"), {"id": 2})
+        self.assertGreater(site.gap, gap)  # and stays slower afterwards
 
     def test_missing_is_none_and_refusal_is_an_error(self):
         self.assertIsNone(self.site([Answer({"error": {"code": 800}})], _deezer_state).get("/x"))
@@ -293,19 +400,18 @@ class Network(unittest.TestCase):
     def test_wikipedia_addresses_and_languages(self):
         links, _ = self.asked([Answer({"entities": {"Q1": {"sitelinks": {
             "enwiki": {"title": "Funk carioca"}, "zh_min_nanwiki": {"title": "X"}, "commonswiki": {"title": "Y"}, "enwikiquote": {"title": "Z"}}}}})])
-        views, seen = self.asked([Answer({"items": [{"timestamp": "2026120100", "views": 7}]}), Answer({"items": []})])
+        views, seen = self.asked([Answer({"items": [{"timestamp": "2026120100", "views": 7}]})])
         wiki = Wikipedia(views, links)
-        self.assertEqual(wiki.languages("en", "Funk carioca"), {"en": "Funk carioca", "zh-min-nan": "X"})
+        self.assertEqual(wiki.languages("en", ["Funk carioca"]), [{"en": "Funk carioca", "zh-min-nan": "X"}])
         self.assertEqual(wiki.readers("pt", "Funk/ç a", date(2026, 12, 1), date(2026, 12, 2)), {date(2026, 12, 1): 7})
         self.assertEqual(
             seen[0].full_url,
             "https://example.test/per-article/pt.wikipedia/all-access/user/Funk%2F%C3%A7_a/daily/2026120100/2026120200",
         )
-        self.assertEqual(wiki.all_readers("pt", date(2026, 12, 1), date(2026, 12, 2)), {})
 
-    def test_an_article_without_links_still_counts_in_its_own_language(self):
+    def test_an_article_nobody_linked_is_not_found(self):
         links, _ = self.asked([Answer({"entities": {"-1": {"missing": ""}}})])
-        self.assertEqual(Wikipedia(links, links).languages("id", "Hipdut"), {"id": "Hipdut"})
+        self.assertEqual(Wikipedia(links, links).languages("id", ["Hipdut"]), [])
 
     def test_earliest_release_reads_partial_dates_and_every_page(self):
         groups = lambda dates: Answer({"release-group-count": 3, "release-groups": [{"first-release-date": d} for d in dates]})

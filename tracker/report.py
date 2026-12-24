@@ -1,4 +1,4 @@
-"""Turn the playlist snapshot and one week's numbers into table rows."""
+"""Turn the playlist snapshot and one week's numbers into rows: one list for each part of the page."""
 from calendar import monthrange
 from datetime import date
 from statistics import median
@@ -13,9 +13,7 @@ PLAYLISTS_LAST = 270  # days it still says who gets in; after that, plays are us
 def build(scenes, week, sounds, arrivals=()):
     today, taken = date.fromisoformat(week["date"]), date.fromisoformat(scenes["date"])
     age = (today - taken).days
-    listening = week["listening"]
-    now_key, before_key = listening["periods"]
-    measured = {}
+    listening, measured = week["listening"], {}
     for s in sounds:
         got = scenes["sounds"].get(s["id"])
         if not got:
@@ -25,11 +23,11 @@ def build(scenes, week, sounds, arrivals=()):
         tracked = {m: listening["plays"][m] for m in listening["chosen"].get(s["id"], []) if m in listening["plays"]}
         read = week["readers"].get(s["id"])
         measured[s["id"]] = {
-            "plays": score.plays_growth(list(tracked.values()), now_key, before_key, listening["site"]),
-            "readers": score.readers_growth(read["now"], read["expected"]) if read else None,
+            "plays": score.plays_growth(list(tracked.values()), listening["site"]),
+            "readers": score.readers_growth(read["weeks"], read["others"]) if read else None,
             "adds": got["adds"] if age <= ADDS_LAST else None,
             "new": got["new"],
-            "new_plays": score.newcomer_plays([(first.get(m), p) for m, p in tracked.items()], now_key, today),
+            "new_plays": score.newcomer_plays([(first.get(m), p["now"]) for m, p in tracked.items()], today),
         }
     basis = "new" if age <= PLAYLISTS_LAST else "new_plays"
     typical = median([m[basis]["value"] for m in measured.values() if m[basis]] or [0])
@@ -40,14 +38,17 @@ def build(scenes, week, sounds, arrivals=()):
             continue
         m, got = measured[s["id"]], scenes["sounds"][s["id"]]
         abroad, home = _charts(week["charts"], s)
+        heard = got["tempo"]
+        tempo = [round(heard["low"]), round(heard["high"])] if heard else s.get("tempo") or [None, None]
         row = {
             "sound": s["id"],
             "name": s["name"],
             "home": ", ".join(map(countries.name, s["home"])),
             "about": s["about"],
             "origin": s["origin"],
-            "tempo_low": s["tempo"][0],
-            "tempo_high": s["tempo"][1],
+            "tempo_low": tempo[0],
+            "tempo_high": tempo[1],
+            "tempo_songs": heard["n"] if heard else 0,
             "growth": score.growth_verdict([score.direction(m[k]) for k in ("plays", "readers", "adds")]),
             "room": score.room_verdict(m[basis], typical),
             "playlists": got["playlists"],
@@ -64,11 +65,16 @@ def build(scenes, week, sounds, arrivals=()):
         row["song_months"] = got["age"] and round(got["age"]["median_months"])
         row["songs_under_a_year"] = got["age"] and round(100 * got["age"]["under_a_year"])
         rows.append(row)
-    return {
+    summary = {
         "date": week["date"],
         "playlists_date": scenes["date"],
+        "sounds": len(rows),
+        "playlists": sum(r["playlists"] for r in rows),
         "room_from": "playlists" if basis == "new" else "plays",
         "typical_new": round(100 * typical),
+    }
+    return {
+        "summary": [summary],
         "sounds": rows,
         "people": [p for s in sounds if s["id"] in measured for p in _new_names(s["id"], scenes, arrivals, today)],
         "interest": [
@@ -76,6 +82,7 @@ def build(scenes, week, sounds, arrivals=()):
             for sound, read in week["readers"].items()
             for month, n in read["months"].items()
         ],
+        "reports": [dict(r, sound=s["id"]) for s in sounds if s["id"] in measured for r in s.get("reports", [])],
     }
 
 

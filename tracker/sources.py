@@ -38,13 +38,6 @@ class Deezer:
     def __init__(self, site=None):
         self.site = site or Site("https://api.deezer.com", per_second=8, inspect=_deezer_state)
 
-    def find_artist(self, name):
-        """The most followed artist whose name matches exactly, or None."""
-        body = self.site.get("/search/artist", {"q": name, "limit": 25}) or {}
-        same = [a for a in body.get("data", []) if plain(a["name"]) == plain(name)]
-        best = max(same, key=lambda a: a.get("nb_fan") or 0, default=None)
-        return best and {"id": best["id"], "name": best["name"], "fans": best.get("nb_fan") or 0}
-
     def search_playlists(self, query, limit=100):
         body = self.site.get("/search/playlist", {"q": query, "limit": limit}) or {}
         return [
@@ -69,11 +62,9 @@ class Deezer:
                 songs.append(
                     {
                         "track": t["id"],
-                        "title": t.get("title") or "",
                         "artist": artist["id"],
                         "name": artist.get("name") or "",
                         "added": t.get("time_add") or 0,
-                        "rank": t.get("rank") or 0,
                     }
                 )
         return {"id": body["id"], "title": body.get("title") or "", "fans": body.get("fans") or 0, "songs": songs}
@@ -87,10 +78,6 @@ class Deezer:
             "bpm": t.get("bpm") or 0,
             "secs": t.get("duration") or 0,
         }
-
-    def fans(self, artist_id):
-        a = self.site.get(f"/artist/{artist_id}")
-        return a and {"name": a.get("name") or "", "fans": a.get("nb_fan") or 0}
 
     def first_release(self, artist_id, cutoff):
         """Earliest release date on the artist's page. Stops early once one is older than cutoff."""
@@ -172,6 +159,7 @@ class ListenBrainz:
             "from": p["from_ts"],
             "to": p["to_ts"],
             "updated": p["last_updated"],
+            "people": p.get("total_user_count"),
             "biggest_fan": counts[0] if counts else 0,
         }
 
@@ -210,29 +198,21 @@ class Wikipedia:
     NOT_A_LANGUAGE = {"commons", "species", "meta", "wikidata", "mediawiki", "sources", "outreach", "incubator", "foundation"}
 
     def __init__(self, views=None, links=None):
-        self.views = views or Site("https://wikimedia.org/api/rest_v1/metrics/pageviews", per_second=5)
+        self.views = views or Site("https://wikimedia.org/api/rest_v1/metrics/pageviews", per_second=2)
         self.links = links or Site("https://www.wikidata.org/w/api.php", per_second=2)
 
-    def languages(self, language, title):
-        """{language: title} for one article in every language that has it."""
-        asked = {"action": "wbgetentities", "sites": f"{language}wiki", "titles": title, "props": "sitelinks", "format": "json"}
-        found = {language: title}
+    def languages(self, language, titles):
+        """[{language: title}]: each article that was found, in every language that has it. At most 50 titles."""
+        asked = {"action": "wbgetentities", "sites": f"{language}wiki", "titles": "|".join(titles), "props": "sitelinks", "format": "json"}
+        found = []
         for item in ((self.links.get("", asked) or {}).get("entities") or {}).values():
-            for site, link in (item.get("sitelinks") or {}).items():
-                name = site[:-4].replace("_", "-")
-                if site.endswith("wiki") and name not in self.NOT_A_LANGUAGE:
-                    found[name] = link["title"]
-        return found
+            pages = {site[:-4].replace("_", "-"): link["title"] for site, link in (item.get("sitelinks") or {}).items() if site.endswith("wiki")}
+            found.append({name: title for name, title in pages.items() if name not in self.NOT_A_LANGUAGE})
+        return [pages for pages in found if pages]
 
     def readers(self, language, title, start, end, step="daily"):
         """{day: times opened by people}. Robots Wikipedia recognises are left out."""
-        article = quote(title.replace(" ", "_"), safe="")
-        return self._days(f"/per-article/{language}.wikipedia/all-access/user/{article}/{step}", start, end)
-
-    def all_readers(self, language, start, end):
-        return self._days(f"/aggregate/{language}.wikipedia/all-access/user/daily", start, end)
-
-    def _days(self, path, start, end):
+        path = f"/per-article/{language}.wikipedia/all-access/user/{quote(title.replace(' ', '_'), safe='')}/{step}"
         body = self.views.get(f"{path}/{start:%Y%m%d}00/{end:%Y%m%d}00") or {}
         stamps = ((i["timestamp"], i["views"]) for i in body.get("items", []))
         return {date(int(s[:4]), int(s[4:6]), int(s[6:8])): views for s, views in stamps}
