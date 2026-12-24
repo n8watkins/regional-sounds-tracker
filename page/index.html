@@ -1,0 +1,292 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.rs { color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.5; }
+.rs h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(28px, 4.6vw, 42px); line-height: 1.12; letter-spacing: -0.01em; margin: 0 0 var(--cds-gap-md); max-width: 18ch; text-wrap: balance; }
+.rs h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); line-height: 1.3; margin: 0 0 var(--cds-gap-xs); }
+.rs h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.rs p { margin: 0; max-width: 68ch; text-wrap: pretty; }
+.rs-lead { font-size: var(--cds-font-size-heading); line-height: 1.45; }
+.rs-lead b { font-weight: var(--cds-font-weight-medium); }
+.rs-quiet { color: var(--color-fg-muted); }
+.rs-small { font-size: var(--cds-font-size-caption); }
+.rs section { margin-top: 40px; }
+.rs-explore { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px 32px; align-items: start; }
+.rs-explore > * { min-width: 0; }
+.rs-explore > #map { position: sticky; top: 16px; }
+.rs-map { position: relative; min-height: 440px; margin-top: var(--cds-gap-md); }
+.rs-map svg { display: block; overflow: visible; }
+.rs-map text { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-caption); fill: var(--cds-text-secondary); }
+.rs-map .corner { fill: var(--color-fg-muted); }
+.rs-map .name { fill: var(--color-fg); paint-order: stroke; stroke: var(--color-bg); stroke-width: 4px; stroke-linejoin: round; }
+.rs-map .hit { cursor: pointer; }
+.rs-tip { position: absolute; pointer-events: none; max-width: 240px; padding: 8px 10px; border-radius: var(--cds-radius); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); font-size: var(--cds-font-size-caption); line-height: 1.4; }
+.rs-panel { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.rs-panel > * + * { margin-top: var(--cds-gap-lg); }
+.rs-panel .dash-select { width: 100%; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.rs-facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--cds-gap-md); margin-bottom: 0; margin-inline: 0; }
+.rs-facts dt { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rs-facts dd { margin: 0; font-weight: var(--cds-font-weight-medium); }
+.rs-names, .rs-reports { list-style: none; margin: 0; padding: 0; }
+.rs-names li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--color-border-line); }
+.rs-names li:first-child, .rs-reports li:first-child { border-top: 0; }
+.rs-reports li { padding: 8px 0; border-top: 1px solid var(--color-border-line); }
+.rs a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-fg-muted); overflow-wrap: anywhere; }
+.rs a:hover { text-decoration-color: currentColor; }
+.rs-scroll { overflow-x: auto; margin-top: var(--cds-gap-md); }
+.rs-table { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+.rs-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); vertical-align: bottom; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--color-border-line); }
+.rs-table td { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.rs-range { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+.rs-table tr[aria-current="true"] td { background: var(--color-panel); }
+.rs-pick { all: unset; cursor: pointer; font-weight: var(--cds-font-weight-medium); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+.rs-pick:hover { text-decoration-color: currentColor; }
+.rs-pick:focus-visible, .rs summary:focus-visible, .rs a:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; border-radius: 2px; }
+.rs details { margin-top: 40px; border-top: 1px solid var(--color-border-line); padding-top: var(--cds-gap-md); }
+.rs summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.rs details p, .rs details ul { margin-top: var(--cds-gap-md); max-width: 68ch; }
+@container (max-width: 760px) { .rs-explore { grid-template-columns: minmax(0, 1fr); } .rs-explore > #map { position: static; } .rs-map { min-height: 380px; } }
+.rs-wrap { container-type: inline-size; }
+</style>
+
+<div class="rs-wrap"><div class="rs">
+  <header>
+    <h1 id="top">Regional sounds, and where there is room</h1>
+    <p class="rs-lead" id="lead-some">Looks to be growing, and still lets new names in: <b data-draw="winners" data-source="sounds">—</b>.</p>
+    <p class="rs-lead" id="lead-none" hidden>Right now no sound looks to be both growing and easier than usual for new names to get into.</p>
+    <p class="rs-lead" id="lead-crowded">Also up, but harder to break into: <b data-draw="crowded" data-source="sounds">—</b>.</p>
+    <p class="rs-quiet" style="margin-top:8px"><span data-draw="count" data-source="summary">—</span> sounds compared, from data collected on <span data-draw="asof" data-source="summary">—</span>.</p>
+  </header>
+
+  <section class="rs-explore">
+    <div id="map">
+      <h2>Up means more listening, right means more new names</h2>
+      <p class="rs-quiet rs-small">Filled dots: the change in listening is clear. Hollow: it could be chance. Pick a dot to look closer.</p>
+      <div class="rs-map" data-draw="map" data-source="sounds"></div>
+      <p class="rs-quiet rs-small">Up: listening against last year, compared with music overall. Across: share of recent playlist spots held by artists whose first release came in the last three years.</p>
+      <p class="rs-quiet rs-small" id="unplaced" style="margin-top:6px">Too little listening data to place: <span data-draw="unplaced" data-source="sounds">—</span>.</p>
+    </div>
+
+    <div class="rs-panel" id="closer">
+      <select class="dash-select" data-draw="pick" data-source="sounds" aria-label="Sound to look at"></select>
+      <div>
+        <p data-draw="about" data-source="sounds">—</p>
+        <p class="rs-quiet rs-small" style="margin-top:6px"><span data-draw="origin" data-source="sounds">—</span></p>
+      </div>
+      <dl class="rs-facts">
+        <div><dt>Listening, against last year</dt><dd data-draw="f-plays" data-source="sounds" data-field="plays">—</dd></div>
+        <div><dt>Recent spots held by new names</dt><dd data-draw="f-new" data-source="sounds" data-field="new">—</dd></div>
+        <div><dt>Held by the top five acts</dt><dd data-draw="f-top5" data-source="sounds" data-field="top5">—</dd></div>
+        <div><dt>Tempo</dt><dd data-draw="f-bpm" data-source="sounds">—</dd></div>
+      </dl>
+      <div>
+        <h3>New names getting playlisted</h3>
+        <ol class="rs-names" data-draw="names" data-source="people"></ol>
+        <p class="rs-quiet rs-small" id="no-names" hidden>None stood out in this sample.</p>
+      </div>
+      <div>
+        <h3>What has been reported</h3>
+        <ul class="rs-reports" data-draw="reports" data-source="reports"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="all">
+    <h2>Every sound, side by side</h2>
+    <p class="rs-quiet rs-small">In grey: the range the true figure probably falls in.</p>
+    <div class="rs-scroll">
+      <table class="rs-table" data-source="sounds" data-row-key="name">
+        <thead><tr>
+          <th data-field="name">Sound</th>
+          <th data-field="growth">Growing?</th>
+          <th data-field="plays">Listening, against last year</th>
+          <th data-field="room">New names get in?</th>
+          <th data-field="new">Spots held by new names</th>
+          <th data-field="top5">Spots held by top five</th>
+          <th data-field="song_months">Typical song age</th>
+          <th data-field="charts_abroad">Charts abroad</th>
+        </tr></thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="how">
+    <summary>How this is measured, and what it misses</summary>
+    <p>METHOD TEXT</p>
+  </details>
+</div></div>
+
+<script>
+const $all = (sel) => document.querySelectorAll('#dash-root ' + sel);
+const rowsOf = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+const num = (v) => (v === null || v === undefined || v === '' ? null : +v);
+const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+const isUp = (r) => r.growth === 'growing' || r.growth === 'maybe growing';
+const isWinner = (r) => isUp(r) && r.room === 'open';
+const isCrowded = (r) => isUp(r) && r.room === 'hard to enter';
+const clear = (r) => num(r.plays_low) > 0 || num(r.plays_high) < 0;
+const chosen = () => {
+  const rows = rowsOf('sounds') || [];
+  const want = dash.params().sound;
+  return rows.find((r) => r.sound === want) || rows.find(isWinner) || rows[0] || null;
+};
+const pick = (id) => dash.setParams({ sound: id });
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const mark = (n, source, field, where) => { n.dataset.source = source; n.dataset.field = field; if (where) n.dataset.where = where; return n; };
+const link = (href, text) => { const ok = /^https?:\/\//.test(href || ''); const a = el(ok ? 'a' : 'span', '', text); if (ok) { a.href = href; a.target = '_blank'; a.rel = 'noopener'; } return a; };
+const listed = (nodes) => nodes.flatMap((n, i) => (i === 0 ? [n] : [document.createTextNode(i === nodes.length - 1 ? ' and ' : ', '), n]));
+
+dash.onData(() => {
+  const rows = rowsOf('sounds');
+  if (!rows) return;
+  const some = rows.some(isWinner);
+  $all('#lead-some').forEach((n) => { n.hidden = !some; });
+  $all('#lead-none').forEach((n) => { n.hidden = some; });
+  $all('#lead-crowded').forEach((n) => { n.hidden = !rows.some(isCrowded); });
+  $all('#unplaced').forEach((n) => { n.hidden = rows.every((r) => num(r.plays) !== null && num(r.new) !== null); });
+  const s = chosen(), people = rowsOf('people');
+  if (s && people) $all('#no-names').forEach((n) => { n.hidden = people.some((p) => p.sound === s.sound); });
+});
+
+const simple = (name, source, fill) => dash.draw(name, (node) => {
+  const rows = rowsOf(source);
+  if (!rows) { node.textContent = '—'; return; }
+  fill(node, rows);
+});
+const namesOf = (test) => (node, rows) => {
+  const best = rows.filter(test).sort((a, b) => num(b.plays) - num(a.plays));
+  node.replaceChildren(...(best.length ? listed(best.map((r) => mark(el('span', '', r.name), 'sounds', 'name', 'sound=' + r.sound))) : ['—']));
+};
+simple('winners', 'sounds', namesOf(isWinner));
+simple('crowded', 'sounds', namesOf(isCrowded));
+simple('count', 'summary', (node, rows) => { node.textContent = rows[0].sounds; mark(node, 'summary', 'sounds'); });
+simple('asof', 'summary', (node, rows) => { node.textContent = d3.utcFormat('%-d %B %Y')(new Date(rows[0].date + 'T00:00:00Z')); });
+simple('unplaced', 'sounds', (node, rows) => {
+  const out = rows.filter((r) => num(r.plays) === null || num(r.new) === null);
+  node.replaceChildren(...(out.length ? listed(out.map((r) => el('span', '', r.name))) : ['—']));
+});
+dash.draw('pick', (sel) => {
+  const rows = rowsOf('sounds') || [];
+  sel.replaceChildren(...rows.slice().sort((a, b) => d3.ascending(a.name, b.name)).map((r) => new Option(r.name + ', ' + r.home, r.sound)));
+  const s = chosen();
+  if (s) sel.value = s.sound;
+  sel.onchange = () => pick(sel.value);
+});
+const fact = (name, fill) => simple(name, 'sounds', (node) => {
+  const s = chosen();
+  if (!s) { node.textContent = '—'; return; }
+  fill(node, s);
+});
+const value = (node, s, field, text) => { node.textContent = num(s[field]) === null ? 'too little data' : text(num(s[field])); mark(node, 'sounds', field, 'sound=' + s.sound); };
+fact('about', (n, s) => { n.textContent = s.about; });
+fact('origin', (n, s) => { n.textContent = s.origin; });
+fact('f-plays', (n, s) => value(n, s, 'plays', signed));
+fact('f-new', (n, s) => value(n, s, 'new', (v) => v + '%'));
+fact('f-top5', (n, s) => value(n, s, 'top5', (v) => v + '%'));
+fact('f-bpm', (n, s) => { n.textContent = s.tempo_low === s.tempo_high ? `about ${s.tempo_low} BPM` : `${s.tempo_low} to ${s.tempo_high} BPM`; });
+simple('names', 'people', (node, people) => {
+  const s = chosen();
+  node.replaceChildren(...people.filter((p) => s && p.sound === s.sound).map((p) => {
+    const li = el('li');
+    li.append(link(p.link, p.artist), el('span', 'rs-quiet', `${p.added_by} playlisters`), el('span', 'rs-quiet rs-small', 'first release ' + d3.utcFormat('%b %Y')(new Date(p.first_release + '-01T00:00:00Z'))));
+    return li;
+  }));
+});
+simple('reports', 'reports', (node, reports) => {
+  const s = chosen();
+  node.replaceChildren(...reports.filter((r) => s && r.sound === s.sound).map((r) => {
+    const li = el('li');
+    li.append(document.createTextNode(r.statement + ' '), link(r.url, r.source), el('span', 'rs-quiet rs-small', ' ' + r.date));
+    return li;
+  }));
+});
+const ranged = (r, field, text) => (num(r[field]) === null ? 'too little data' : `${text(num(r[field]))} (${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))})`);
+simple('rows', 'sounds', (body, rows) => {
+  const s = chosen();
+  const order = { growing: 0, 'maybe growing': 1, mixed: 2, steady: 3, 'maybe cooling': 4, cooling: 5, 'not enough data': 6 };
+  body.replaceChildren(...rows.slice().sort((a, b) => order[a.growth] - order[b.growth] || num(b.new) - num(a.new)).map((r) => {
+    const tr = el('tr');
+    tr.dataset.key = r.name;
+    if (s && r.sound === s.sound) tr.setAttribute('aria-current', 'true');
+    const first = el('td'), button = el('button', 'rs-pick', r.name);
+    button.type = 'button';
+    button.onclick = () => { pick(r.sound); $all('#closer').forEach((n) => n.scrollIntoView({ block: 'nearest' })); };
+    first.append(button);
+    const months = num(r.song_months);
+    const age = months === null ? 'too little data' : months < 24 ? `${months} months` : `${Math.round(months / 12)} years`;
+    const share = (v) => v + '%';
+    const spread = (field, text) => {
+      const td = el('td');
+      if (num(r[field]) === null) { td.textContent = 'too little data'; return td; }
+      td.append(text(num(r[field])), el('span', 'rs-range', `${text(num(r[field + '_low']))} to ${text(num(r[field + '_high']))}`));
+      return td;
+    };
+    tr.append(first, el('td', '', r.growth), spread('plays', signed), el('td', '', r.room), spread('new', share), spread('top5', share), el('td', '', age), el('td', '', r.charts_abroad));
+    return tr;
+  }));
+});
+
+dash.draw('map', (box) => {
+  const all = rowsOf('sounds');
+  if (!all) { box.textContent = '—'; return; }
+  const rows = all.filter((r) => num(r.plays) !== null && num(r.new) !== null);
+  const s = chosen(), typical = num((rowsOf('summary') || [{}])[0].typical_new);
+  const W = box.clientWidth, H = Math.max(360, Math.min(580, W * 0.85));
+  const m = { t: 22, r: 14, b: 30, l: 46 };
+  const xs = rows.map((r) => num(r.new)), ys = rows.map((r) => num(r.plays));
+  const x = d3.scaleLinear([Math.max(0, d3.min(xs) - 4), d3.max(xs) + 6], [m.l, W - m.r]).nice(5);
+  const y = d3.scaleLinear([Math.min(-10, d3.min(ys) - 6), Math.max(10, d3.max(ys) + 8)], [H - m.b, m.t]).nice(5);
+  const svg = d3.create('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    .attr('aria-label', 'Dot chart of regional sounds: share of recent playlist spots held by new names against the change in listening since last year. The table below lists the same numbers.');
+  const line = (x1, y1, x2, y2, dash_) => svg.append('line').attr('x1', x1).attr('y1', y1).attr('x2', x2).attr('y2', y2)
+    .style('stroke', dash_ ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)').attr('stroke-width', dash_ ? 1.5 : 1).attr('stroke-dasharray', dash_ ? '6 4' : null);
+  const label = (tx, ty, text, anchor, cls) => svg.append('text').attr('x', tx).attr('y', ty).attr('text-anchor', anchor || 'start').attr('class', cls || null).text(text);
+  y.ticks(5).forEach((t) => { line(m.l, y(t), W - m.r, y(t)); label(m.l - 8, y(t) + 4, signed(t), 'end'); });
+  x.ticks(W < 420 ? 4 : 6).forEach((t) => label(x(t), H - m.b + 18, t + '%', 'middle'));
+  line(m.l, y(0), W - m.r, y(0), true);
+  if (typical !== null && typical > x.domain()[0] && typical < x.domain()[1]) { line(x(typical), m.t, x(typical), H - m.b, true); label(x(typical) + 6, m.t + 4, 'typical', 'start', 'corner'); }
+
+  const taken = rows.map((r) => [x(num(r.new)) - 7, y(num(r.plays)) - 7, x(num(r.new)) + 7, y(num(r.plays)) + 7]);
+  const hits = (b) => taken.filter((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]).length;
+  const free = (b) => b[0] >= m.l && b[2] <= W && b[1] >= m.t - 14 && b[3] <= H - m.b && !hits(b);
+  const rank = (r) => (s && r.sound === s.sound ? 0 : isWinner(r) ? 1 : 2);
+  const tip = el('div', 'rs-tip'); tip.hidden = true;
+  const show = (r) => {
+    tip.replaceChildren(el('strong', '', r.name), el('div', '', `Listening ${ranged(r, 'plays', signed)}`), el('div', '', `New names ${ranged(r, 'new', (v) => v + '%')}`));
+    tip.hidden = false;
+    const left = Math.min(Math.max(0, x(num(r.new)) + 12), W - tip.offsetWidth);
+    const above = y(num(r.plays)) - tip.offsetHeight - 12;
+    tip.style.left = left + 'px'; tip.style.top = (above < 0 ? y(num(r.plays)) + 14 : above) + 'px';
+  };
+  if (s && rows.includes(s)) {
+    const cx = x(num(s.new)), cy = y(num(s.plays)), lim = (v, sc) => Math.max(Math.min(...sc.range()), Math.min(Math.max(...sc.range()), sc(v)));
+    [[lim(num(s.new_low), x), cy, lim(num(s.new_high), x), cy], [cx, lim(num(s.plays_low), y), cx, lim(num(s.plays_high), y)]].forEach((p) => {
+      svg.append('line').attr('x1', p[0]).attr('y1', p[1]).attr('x2', p[2]).attr('y2', p[3]).style('stroke', 'var(--color-fg-muted)').attr('stroke-width', 1.5);
+      taken.push([Math.min(p[0], p[2]) - 2, Math.min(p[1], p[3]) - 2, Math.max(p[0], p[2]) + 2, Math.max(p[1], p[3]) + 2]);
+    });
+  }
+  rows.slice().sort((a, b) => rank(b) - rank(a)).forEach((r) => {
+    const color = isWinner(r) ? dash.colors[0] : 'var(--cds-chart-muted)';
+    svg.append('circle').attr('cx', x(num(r.new))).attr('cy', y(num(r.plays))).attr('r', s && r.sound === s.sound ? 7 : 5.5)
+      .style('fill', clear(r) ? color : 'var(--color-bg)').style('stroke', clear(r) ? 'var(--color-bg)' : color).attr('stroke-width', 2);
+  });
+  box.replaceChildren(svg.node(), tip);
+  const guide = label(0, 0, 'same as music overall', 'start', 'corner'), gw = guide.node().getComputedTextLength();
+  const at = [[W - m.r - gw, y(0) - 6], [W - m.r - gw, y(0) + 16], [m.l + 4, y(0) - 6], [m.l + 4, y(0) + 16]]
+    .map((p) => ({ p, b: [p[0], p[1] - 12, p[0] + gw, p[1] + 3] })).sort((a, b) => hits(a.b) - hits(b.b))[0];
+  guide.attr('x', at.p[0]).attr('y', at.p[1]);
+  taken.push(at.b);
+  rows.slice().sort((a, b) => rank(a) - rank(b) || num(b.plays) - num(a.plays)).forEach((r) => {
+    const cx = x(num(r.new)), cy = y(num(r.plays));
+    const t = label(0, 0, r.name, 'start', 'name'), w = t.node().getComputedTextLength(), h = 15;
+    const spot = [[cx + 10, cy + 4], [cx - 10 - w, cy + 4], [cx - w / 2, cy - 11], [cx - w / 2, cy + 20], [cx + 8, cy - 9], [cx + 8, cy + 17], [cx - 8 - w, cy - 9], [cx - 8 - w, cy + 17]]
+      .find((p) => free([p[0], p[1] - h + 3, p[0] + w, p[1] + 3]));
+    if (!spot) { t.remove(); return; }
+    t.attr('x', spot[0]).attr('y', spot[1]);
+    taken.push([spot[0], spot[1] - h + 3, spot[0] + w, spot[1] + 3]);
+  });
+  rows.forEach((r) => svg.append('circle').attr('class', 'hit').attr('cx', x(num(r.new))).attr('cy', y(num(r.plays))).attr('r', 14).attr('fill', 'transparent')
+    .on('pointerenter', () => show(r)).on('pointerleave', () => { tip.hidden = true; }).on('click', () => pick(r.sound)));
+});
+</script>
