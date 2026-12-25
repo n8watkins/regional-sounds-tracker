@@ -167,7 +167,7 @@
       <li>Places where few people use these sites. Deezer is small in Nigeria, Tanzania, India, Indonesia and the Philippines, and ListenBrainz is small everywhere. A quiet result there may only mean the sound cannot be seen from here.</li>
       <li>Seasons. A sound that peaks at carnival or in summer can look like it is growing when this year’s finished months include the peak.</li>
       <li>Chance. With this many sounds, a few will look like they are growing when they are not. Take “maybe growing” as a reason to listen, not as proof.</li>
-      <li>Who is really new. An older artist under another name, someone who was big locally long before releasing anything officially, or music made by AI looks the same as a newcomer in this data.</li>
+      <li>Who is really new. An older artist under another name, someone who was big locally long before releasing anything officially, or music made by AI looks the same as a newcomer in this data. Names listed for a release with a known artist come from MusicBrainz, which misses many older releases.</li>
       <li>The reports were checked through web searches, not by reading every article in full. Open the link before you rely on one.</li>
     </ul>
   </details>
@@ -285,7 +285,7 @@ simple('names', 'people', (node, people) => {
   const s = chosen();
   node.replaceChildren(...people.filter((p) => s && p.sound === s.sound).map((p) => {
     const li = el('li');
-    li.append(link(p.link, p.artist), el('span', 'rs-quiet rs-small', `${p.why[0].toUpperCase() + p.why.slice(1)}. First release ${month(p.first_release)}.`));
+    li.append(link(p.link, p.artist), el('span', 'rs-quiet rs-small', `${p.why[0].toUpperCase() + p.why.slice(1)}. ${p.first_from === 'Deezer' ? 'First release' : 'Earliest release found:'} ${month(p.first_release)}.`));
     return li;
   }));
 });

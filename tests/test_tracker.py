@@ -589,6 +589,12 @@ class Report(unittest.TestCase):
         fixed["sounds"]["open"]["artists"] = [a for a in fixed["sounds"]["open"]["artists"] if a["mbid"] != "mbid-100"]
         self.assertEqual(weekly.still_here(weeks, fixed), [])
 
+    def test_a_name_that_playlists_already_know_is_not_a_new_arrival(self):
+        known = next(iter(self.scenes["sounds"].values()))["artists"][0]["name"]
+        same = dict(self.week["arrivals"][0], name=known.upper(), mbid="mbid-second-page")
+        kept = weekly.still_here([dict(self.week, arrivals=[*self.week["arrivals"], same])], self.scenes)
+        self.assertEqual([a["mbid"] for a in kept], ["mbid-900"])
+
     def test_charts_count_home_and_abroad_and_leave_the_star_out(self):
         self.assertEqual((self.rows["open"]["charts_home"], self.rows["open"]["chart_countries"]), (1, "Namibia"))
         self.assertEqual((self.rows["closed"]["charts_home"], self.rows["closed"]["charts_abroad"]), (0, 0))

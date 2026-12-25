@@ -121,6 +121,7 @@ def _new_names(sound, scenes, arrivals, today):
             "sound": sound,
             "artist": a["name"],
             "first_release": a["first"][:7],
+            "first_from": "Deezer",
             "why": f"added by {a['lately']} playlist makers" if a["lately"] > 1 else "added by 1 playlist maker",
             "link": f"https://www.deezer.com/artist/{a['deezer']}",
         }
@@ -131,6 +132,7 @@ def _new_names(sound, scenes, arrivals, today):
             "sound": sound,
             "artist": a["name"],
             "first_release": a["first"][:7],
+            "first_from": "MusicBrainz",  # knows few releases of many sounds, so the real first one may be older
             "why": f"released \u201c{a['title']}\u201d with {a['with']}",
             "link": f"https://listenbrainz.org/artist/{a['mbid']}/",
         }

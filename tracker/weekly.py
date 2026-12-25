@@ -70,12 +70,14 @@ def still_here(weeks, scenes):
     """The new names found in these weeks, oldest first, without those who no longer have a way in.
 
     Each came in through a release with someone of the sound. When a sound's list of artists is corrected, the
-    names that came in through a wrong one go too.
+    names that came in through a wrong one go too. So do names that playlists already know: MusicBrainz often has
+    just one release of someone who has been around for years, or a second page for them.
     """
+    playlisted = {plain(a["name"]) for got in scenes["sounds"].values() for a in got["artists"]}
     belongs = {sound: {a["mbid"] for a in got["artists"] if a.get("mbid")} for sound, got in scenes["sounds"].items()}
     kept = []
     for a in (a for week in weeks for a in week["arrivals"]):
-        if a["through"] in belongs.get(a["sound"], ()):
+        if a["through"] in belongs.get(a["sound"], ()) and plain(a["name"]) not in playlisted:
             belongs[a["sound"]].add(a["mbid"])
             kept.append(a)
     return kept
