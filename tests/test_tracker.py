@@ -276,6 +276,7 @@ class BadLuck(unittest.TestCase):
             with clock:
                 first = a_week(sounds, scenes, Brainz(), wiki=wiki, folder=folder)
             self.assertEqual((first["missing"], first["charts"]), (["readers"], whole["charts"]))
+            self.assertEqual(report.build(scenes, first, sounds)["summary"][0]["not_read"], "readers")
             self.assertEqual(a_week(sounds, scenes, Brainz(), wiki=wiki, folder=folder), whole)
         self.assertEqual(len(asked), len(set(asked)))
 
@@ -426,26 +427,7 @@ class Scoring(unittest.TestCase):
             self.assertLess(got["low"], truth)
             self.assertGreater(got["high"], truth)
 
-    def test_playlist_adds_ignore_playlists_that_delete_old_songs(self):
-        rotating = {"created": "2024-01-01", "songs": [{"added": stamp(10)}] * 50}
-        keeper = {"created": "2024-01-01", "songs": [{"added": stamp(10)}] * 9 + [{"added": stamp(200)}] * 27 + [{"added": stamp(600)}] * 5}
-        self.assertEqual(score.playlist_adds([rotating, keeper], TODAY), [(9, 27)])
-
-    def test_playlist_adds_ignore_copies_that_came_with_old_dates(self):
-        songs = [{"added": stamp(200)}] * 27 + [{"added": stamp(600)}] * 5
-        copy, unknown = {"created": "2026-08-01", "songs": songs}, {"created": "", "songs": songs}
-        self.assertEqual(score.playlist_adds([copy, unknown], TODAY), [])
-
-    def test_one_playlist_filled_by_the_hundred_does_not_decide_about_growth(self):
-        full = {"created": "2024-01-01", "songs": [{"added": stamp(10)}] * 300 + [{"added": stamp(200)}] * 100 + [{"added": stamp(600)}]}
-        self.assertEqual(score.playlist_adds([full], TODAY), [(30, 10)])
-
-    def test_ratio_is_one_when_the_monthly_rate_is_level(self):
-        got = score.ratio_with_range([(9, 27)] * 20)
-        self.assertAlmostEqual(got["value"], 1.02, places=2)
-
     def test_too_little_data_gives_no_number(self):
-        self.assertIsNone(score.ratio_with_range([(9, 27)] * 3))
         self.assertIsNone(score.share_with_range([]))
         self.assertIsNone(score.tempo([], {}, 100, 120))
 
@@ -558,7 +540,6 @@ class Report(unittest.TestCase):
     def test_each_source_finds_the_planted_growth(self):
         self.assertAlmostEqual(self.rows["open"]["listeners"], 100, delta=3)
         self.assertAlmostEqual(self.rows["closed"]["listeners"], 0, delta=3)
-        self.assertAlmostEqual(self.rows["open"]["adds"], 100, delta=15)
         self.assertAlmostEqual(self.rows["open"]["readers"], 122, delta=1)  # doubled while others lost a tenth
         self.assertAlmostEqual(self.rows["closed"]["readers"], 0, delta=1)
 
@@ -612,14 +593,11 @@ class Report(unittest.TestCase):
         self.assertEqual([s[k] for k in ("heard_from", "heard_to", "before_from", "before_to")], ["2026-01-01", "2026-09-30", "2025-01-01", "2025-12-31"])
 
     def test_old_playlists_stop_deciding_and_listeners_take_over(self):
-        self.assertFalse(self.result["summary"][0]["adds_too_old"])
         self.assertNotEqual(self.rows["open"]["new"], self.rows["open"]["new_listeners"])
         late = dict(self.week, date="2027-11-01")
         got = report.build(self.scenes, late, self.sounds)
         self.assertEqual(got["summary"][0]["room_from"], "listeners")
-        self.assertTrue(got["summary"][0]["adds_too_old"])
         for r in got["sounds"]:  # what is shown is what the verdict was based on
-            self.assertIsNone(r["adds"])
             self.assertEqual(r["new"], r["new_listeners"])
 
     def test_no_charts_read_is_not_the_same_as_charting_nowhere(self):

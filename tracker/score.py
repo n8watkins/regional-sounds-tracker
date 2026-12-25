@@ -11,7 +11,6 @@ from statistics import median
 
 NEWCOMER_YEARS = 3    # first release at most this long ago
 RECENT_DAYS = 180     # "recent" playlist adds
-KEEPER_DAYS = 455     # a playlist that still holds songs this old does not throw old songs away
 MIN_PLAYLISTS = 8     # fewer than this and we say so instead of scoring
 PER_PLAYLIST = 40     # adds counted per playlist, so one huge playlist cannot speak for a scene
 MIN_NEW = 3           # with fewer new names than this among the artists people play, their share says nothing
@@ -157,45 +156,6 @@ def tempo(sample, tracks, low, high):
     values.sort()
     cut = lambda q: values[int(q * (len(values) - 1))]
     return {"middle": median(values), "low": cut(0.25), "high": cut(0.75), "n": len(values)}
-
-
-def playlist_adds(playlists, today):
-    """Songs added in the last 90 days and in the nine months before, per playlist.
-
-    Only playlists that were there all along and still hold old songs are used. Others delete old songs, which
-    would make every sound look as if it were growing. And many are copies that came with the dates of the list
-    they were made from and then stood still, which would make a sound look as if it were dying.
-    """
-    there = (today - timedelta(days=KEEPER_DAYS)).isoformat()
-    pairs = []
-    for p in playlists:
-        days = [(today - day_of(s["added"])).days for s in p["songs"] if s["added"]]
-        if days and max(days) >= KEEPER_DAYS and "2000" < p["created"] <= there:
-            now, before = sum(d <= 90 for d in days), sum(90 < d <= 365 for d in days)
-            weight = min(1, PER_PLAYLIST / max(1, now + before))
-            pairs.append((weight * now, weight * before))
-    return pairs
-
-
-def ratio_with_range(pairs, scale=275 / 90, rounds=1000, seed=11):
-    """Rate now over rate before, with a 90% range from redrawing whole playlists."""
-    pairs = [p for p in pairs if sum(p)]
-    now, before = sum(a for a, _ in pairs), sum(b for _, b in pairs)
-    if len(pairs) < MIN_PLAYLISTS or now + before < 60 or not before:
-        return None
-    rng = random.Random(seed)
-    draws = []
-    for _ in range(rounds):
-        pick = [pairs[rng.randrange(len(pairs))] for _ in pairs]
-        a, b = sum(x for x, _ in pick), sum(y for _, y in pick)
-        draws.append(a / max(1, b) * scale)
-    draws.sort()
-    return {
-        "value": now / before * scale,
-        "low": draws[int(0.05 * rounds)],
-        "high": draws[int(0.95 * rounds) - 1],
-        "n": len(pairs),
-    }
 
 
 def stretches(listening, past=()):

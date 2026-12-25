@@ -101,10 +101,10 @@ def minutes(started):
 
 def show(result):
     cell = lambda v, unit="%": "-" if v is None else f"{v}{unit}"
-    print(f"\n{'sound':22}{'growing?':18}{'new names?':17}{'people':>8}{'readers':>9}{'adds':>7}{'new':>6}{'new, by people':>16}{'top 5':>7}{'abroad':>8}")
+    print(f"\n{'sound':22}{'growing?':18}{'new names?':17}{'people':>8}{'readers':>9}{'new':>6}{'new, by people':>16}{'top 5':>7}{'abroad':>8}")
     for r in result["sounds"]:
         print(
-            f"{r['name'][:21]:22}{r['growth']:18}{r['room']:17}{cell(r['listeners']):>8}{cell(r['readers']):>9}{cell(r['adds']):>7}"
+            f"{r['name'][:21]:22}{r['growth']:18}{r['room']:17}{cell(r['listeners']):>8}{cell(r['readers']):>9}"
             f"{cell(r['new']):>6}{cell(r['new_listeners']):>16}{cell(r['top5']):>7}{cell(r['charts_abroad'], ''):>8}"
         )
 

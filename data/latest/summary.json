@@ -7,9 +7,9 @@
   "before_from": "2025-01-01",
   "before_to": "2025-12-31",
   "sounds": 24,
-  "measured": 12,
+  "measured": 10,
   "playlists": 1570,
-  "adds_too_old": false,
+  "not_read": "readers",
   "room_from": "playlists",
   "typical_new": 10
  }

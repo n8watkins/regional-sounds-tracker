@@ -12,7 +12,7 @@ def stamp(days_ago):
 
 
 class World:
-    """Sound "open": half of recent spots go to newcomers, adds have doubled. "usual": three in ten, level. "closed": one in ten, level."""
+    """Sound "open": half of recent spots go to newcomers, "usual": three in ten, level. "closed": one in ten, level."""
 
     STAR = 9999      # on every list there is
     VISITOR = 9998   # a pop star whom people also put on lists for "open", and nowhere else we look

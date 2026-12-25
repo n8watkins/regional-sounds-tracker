@@ -185,7 +185,6 @@ def measure(raw, sounds, say=print):
             "top": top and dict(top, leaders=[names[str(a)] for a in top["leaders"]]),
             "age": score.song_age(sample, tracks, today) if enough else None,
             "tempo": score.tempo(sample, tracks, *(s.get("tempo") or score.ANY_TEMPO)) if enough else None,
-            "adds": score.ratio_with_range(score.playlist_adds(playlists, today)),
             "artists": [
                 {
                     "name": names[str(a)],

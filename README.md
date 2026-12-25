@@ -61,17 +61,18 @@ Do not list worldwide stars as anchors: any two anchors let a playlist in, so st
 
 ## How it decides
 
-**Growing** rests on three separate signs. A sign counts as up or down only when its whole 90% range is on one side of zero. Two signs up is "growing", one is "maybe growing", up and down together is "mixed".
+**Growing** rests on two separate signs. A sign counts as up or down only when its whole 90% range is on one side of zero. Both up is "growing", one is "maybe growing", one up and one down is "mixed".
 
 | Sign | Source | Compares |
 |---|---|---|
 | Listeners | ListenBrainz, up to 40 artists per sound | how many people played them in the latest finished months against the year before, next to the other sounds here |
 | Readers | the sound's Wikipedia article, in its main languages | the last 13 weeks against the 13 before, next to up to 40 other articles about music styles |
-| Playlist adds | public Deezer playlists that were there all along | the last 90 days against the nine months before, next to the other sounds here |
 
-So "growing" means growing faster than the rest. Playlists that share more than 30% of their songs count as one, because many are copies posted under several accounts.
+So "growing" means growing faster than the rest. How fast songs are added to playlists is not a sign. We tried it: people add less as a playlist gets older, so young sounds always looked as if they were dying, and the figure jumped from one quarter to the next.
 
-**Room for new names** is the share of recent playlist spots held by artists whose first release came out in the last three years. "Open" means clearly above the middle of all sounds here, "hard to enter" clearly below. Nine months after the playlist snapshot this switches to the share of listeners who go to new artists, which can still be measured.
+Playlists that share more than 30% of their songs count as one, because many are copies posted under several accounts.
+
+**Room for new names** is the share of recent playlist spots held by artists whose first release came out in the last three years. "Open" means clearly above the middle of all sounds here, "hard to enter" clearly below. Nine months after the playlist snapshot this switches to the share of listeners who go to new artists, which can still be measured. Worked out from the same playlists for half a year and a year earlier, the order of the sounds was much the same (rank correlations 0.8 and 0.7), so this figure is steady.
 
 Apple Music's daily charts show in how many countries abroad a sound has a song in the top 100.
 

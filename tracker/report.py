@@ -6,7 +6,6 @@ from statistics import median
 from . import countries, score, weekly
 
 NAMES_SHOWN = 8
-ADDS_LAST = 120       # days the playlist snapshot still says something about growth
 PLAYLISTS_LAST = 270  # days it still says who gets in; after that, listeners are used instead
 
 
@@ -28,13 +27,11 @@ def build(scenes, week, sounds, past=()):
         measured[s["id"]] = {
             "listeners": score.listeners_growth([pairs[m] for m in chosen if m in pairs]),
             "readers": score.readers_growth(read["weeks"], read["others"]) if read else None,
-            "adds": got["adds"] if age <= ADDS_LAST else None,
             "new": got["new"],
             "new_listeners": score.newcomer_listeners([(day, lately(m)) for m, day in first.items()], today),
         }
-    for key in ("listeners", "adds"):
-        for sound, m in score.against_typical({sound: m[key] for sound, m in measured.items()}).items():
-            measured[sound][key] = m
+    for sound, m in score.against_typical({sound: m["listeners"] for sound, m in measured.items()}).items():
+        measured[sound]["listeners"] = m
     basis = "new" if age <= PLAYLISTS_LAST else "new_listeners"
     typical = median([m[basis]["value"] for m in measured.values() if m[basis]] or [0])
 
@@ -54,7 +51,7 @@ def build(scenes, week, sounds, past=()):
             "origin": s["origin"],
             "tempo_low": tempo[0],
             "tempo_high": tempo[1],
-            "growth": score.growth_verdict([score.direction(m[k]) for k in ("listeners", "readers", "adds")]),
+            "growth": score.growth_verdict([score.direction(m[k]) for k in ("listeners", "readers")]),
             "room": score.room_verdict(m[basis], typical),
             "playlists": got["playlists"],
             "people": got["people"],
@@ -62,7 +59,7 @@ def build(scenes, week, sounds, past=()):
             "charts_abroad": len(abroad) if week["charts"] else None,
             "chart_countries": ", ".join(abroad),
         }
-        for key in ("listeners", "readers", "adds"):
+        for key in ("listeners", "readers"):
             _spread(row, key, m[key], lambda v: round(100 * (v - 1)))
         for key, value in (("new", m[basis]), ("top5", got["top"]), ("new_listeners", m["new_listeners"])):
             _spread(row, key, value, lambda v: round(100 * v))
@@ -80,7 +77,7 @@ def build(scenes, week, sounds, past=()):
         "sounds": len(rows),
         "measured": sum("not enough data" not in (r["growth"], r["room"]) for r in rows),
         "playlists": sum(r["playlists"] for r in rows),
-        "adds_too_old": age > ADDS_LAST,
+        "not_read": ", ".join(week["missing"]),
         "room_from": "playlists" if basis == "new" else "listeners",
         "typical_new": round(100 * typical),
     }
