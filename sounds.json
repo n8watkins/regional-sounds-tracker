@@ -51,6 +51,7 @@
    "tempo": [125, 135],
    "queries": ["lekompo hits", "lekompo way", "lekompo 2026", "lekompo", "makompo skompo limpopo", "bolobedu", "limpopo music"],
    "anchors": ["Shebeshxt", "Kharishma", "Naqua SA", "Buddy Sax", "DJ Janisto", "Ba Bethe Gashoazen", "Babethe Gashoazen", "Tribby Wadi Bhozza", "Shandesh", "Janesh", "Hitboss SA", "Slidoo Man"],
+   "started": {"Tribby Wadi Bhozza": 2019},
    "not_words": ["kompa", "compas", "red elvises", "kizomba", "zouk"],
    "reports": [
     {"statement": "Shandesh passed 80 million streams and Kharishma 76 million, which put Kharishma among South Africa's 20 most-streamed artists.", "source": "News24, from Spotify figures", "url": "https://www.news24.com/life/arts-and-entertainment/music/lekompo-beats-take-over-limpopos-gritty-sound-dominates-spotify-with-millions-of-streams-20251209-0761", "date": "Dec 2025"},
